@@ -34,6 +34,7 @@
     if(m.type==="LIST_REPOSITORIES")return {ok:true,repositories:[{owner:"alexchen",name:"leetcode-solutions",private:true},{owner:"alexchen",name:"interview-prep",private:false}],hasMore:false};
     if(m.type==="START_SYNC"){const c=m.collection;state.config={owner:c.owner || "alexchen",repo:c.repo || "leetcode-solutions",branch:c.branch || "main",directory:c.directory || "LeetSync",syncAttempts:c.syncAttempts,enabled:true,private:c.private};notify();return {ok:true,url:"https://github.com/"};}
     if(m.type==="SAVE_CONFIG"){if(!m.config.token&&!state.config)return {ok:false,error:"Enter your GitHub access token."};state.config={...m.config,branch:m.config.branch||"main"};notify();return {ok:true,branch:state.config.branch};}
+    if(m.type==="UPDATE_ATTEMPT_VISIBILITY"){if(!state.config)return {ok:false,error:"Connect GitHub first."};state.config.syncAttempts=m.includeAttempts;notify();return {ok:true};}
     if(m.type==="DISCONNECT"){delete state.config;delete state.githubAuth;state.pending=[];notify();return {ok:true};}
     if(m.type==="TOGGLE"){state.config.enabled=!state.config.enabled;notify();return {ok:true};}
     if(m.type==="RETRY"){if(failure)return {ok:true,queued:true,error:state.lastError};state.pending=[];notify();return {ok:true};}

@@ -44,6 +44,7 @@ async function render() {
   $("leetcode-check").hidden=!signedIn;$("connect-leetcode").hidden=!!signedIn;
   $("collection-fields").disabled=!github || !!github.legacy;
   $("save").disabled=!github || !!github.legacy || !signedIn;
+  $("save-sharing").disabled=!connection.collection;
   $("ready-note").textContent=connection.setup?.working?"Setting up your private collection…":connection.setup?.error?connection.setup.error:connection.collection?`Sync ${connection.collection.enabled?"on":"paused"} · ${connection.collection.owner}/${connection.collection.repo}`:!github?"Connect your accounts. We’ll take care of the collection.":github.legacy?"Your existing connection continues syncing. Switch to GitHub sign-in when available.":!signedIn?"Sign in to LeetCode. Your collection will be set up automatically.":"Your accounts are connected. Your collection is being prepared.";
   $("ready-note").classList.toggle("error",!!connection.setup?.error);
   const collectionName=connection.collection?`${connection.collection.owner} / ${connection.collection.repo}`:`${github?.login || "you"} / leetcode-solutions`;
@@ -75,6 +76,11 @@ $("connect-form").onsubmit=event=>{
     $("save").textContent="Update collection";
   });
 };
+$("save-sharing").onclick=()=>action($("save-sharing"),async()=>{
+  const includeAttempts=$("syncAttempts").checked;
+  await send({type:"UPDATE_ATTEMPT_VISIBILITY",includeAttempts});
+  notice(includeAttempts?"Unsuccessful attempts will be included in future GitHub updates.":"Future GitHub updates will include accepted submissions only. Previously uploaded files and Git history remain.");
+});
 $("disconnect").onclick=()=>action($("disconnect"),async()=>{
   if(!confirm("Disconnect GitHub and discard queued code uploads? Your local history and existing GitHub files will stay."))return;
   await send({type:"DISCONNECT"});repositories=[];repositoriesLoaded=false;loadedPreferences=false;
