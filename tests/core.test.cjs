@@ -93,11 +93,11 @@ test('GitHub publisher commits source, README, metadata and chart atomically',as
     assert.ok(!tree.tree.some(f=>f.content.includes(config.token)));
   } finally {global.fetch=original;}
 });
-function background(initial={},publish=async()=>({path:'LeetSync/two-sum/accepted/123.python3.py'})) {
+function background(initial={},publish=async()=>({path:'LeetSync/two-sum/accepted/123.python3.py'}),extras={}) {
   let state=structuredClone(initial),listener;
   const event=()=>({addListener:()=>{}});
-  const browser={runtime:{id:'unit@test',getURL:p=>'moz-extension://unit/'+p,onMessage:{addListener:fn=>listener=fn},onStartup:event()},storage:{local:{get:async keys=>Object.fromEntries((Array.isArray(keys)?keys:[keys]).filter(k=>k in state).map(k=>[k,structuredClone(state[k])])),set:async values=>Object.assign(state,structuredClone(values)),remove:async keys=>{keys.forEach(k=>delete state[k]);}}},action:{setBadgeText:async()=>{},setBadgeBackgroundColor:async()=>{}},alarms:{create:async()=>{},clear:async()=>{},onAlarm:event()},webRequest:{onCompleted:event()}};
-  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../extension/background.js'),'utf8'),{browser,LeetSync:{...core,publish},URL,console});
+  const browser={runtime:{id:'unit@test',getURL:p=>'moz-extension://unit/'+p,onMessage:{addListener:fn=>listener=fn},onStartup:event(),onInstalled:event()},storage:{local:{get:async keys=>Object.fromEntries((Array.isArray(keys)?keys:[keys]).filter(k=>k in state).map(k=>[k,structuredClone(state[k])])),set:async values=>Object.assign(state,structuredClone(values)),remove:async keys=>{keys.forEach(k=>delete state[k]);}}},action:{setBadgeText:async()=>{},setBadgeBackgroundColor:async()=>{}},alarms:{create:async()=>{},clear:async()=>{},onAlarm:event()},tabs:{query:async()=>[],sendMessage:async()=>({ok:true})},webRequest:{onCompleted:event()}};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../extension/background.js'),'utf8'),{browser,LeetSync:{...core,publish,...extras},URL,console});
   const sender={id:'unit@test',tab:{id:1},url:'https://leetcode.com/problems/two-sum/'};
   return {state,record:raw=>listener({type:'SYNC_SUBMISSION',submission:{...raw,username:'alice'}},sender),send:(m,senderOverride)=>listener(m,senderOverride||{id:'unit@test',url:'moz-extension://unit/dashboard.html'})};
 }
@@ -119,4 +119,22 @@ test('imported metadata can later be captured and uploaded without double-counti
 test('untrusted senders and mixing LeetCode accounts are rejected',async()=>{
   const b=background({trackedUsername:'bob'});assert.equal((await b.record(item())).ok,false);
   const attack=await b.send({type:'DISCONNECT'},{id:'unit@test',tab:{id:1},url:'https://leetcode.com/'});assert.equal(attack.ok,false);
+});
+
+test('progress refreshes automatically even when unsuccessful source uploads are off',async()=>{
+  let publications=0;const b=background({config},async(c,item)=>{assert.equal(item,null);publications++;return {path:'README.md'};});
+  await b.record(item({statusCode:11}));assert.equal(b.state.progressDirty,true);assert.equal(b.state.pending.length,0);
+  await b.send({type:'RETRY'});assert.equal(publications,1);assert.equal(b.state.progressDirty,false);
+});
+test('repeated profile checks do not create a constant stream of README commits',async()=>{
+  const b=background({config}),sender={id:'unit@test',tab:{id:1},url:'https://leetcode.com/'};
+  const profile={username:'alice',counts:[{difficulty:'All',count:12,submissions:20}]};
+  await b.send({type:'SAVE_PROFILE',profile},sender);b.state.progressDirty=false;
+  await b.send({type:'SAVE_PROFILE',profile},sender);assert.equal(b.state.progressDirty,false);assert.equal(b.state.leetcodeConnection.connected,true);
+});
+test('two connected accounts finish default setup without a third confirmation button',async()=>{
+  let prepared=0;const b=background({githubAuth:{login:'alice',userId:42},leetcodeConnection:{connected:true,checkedAt:Date.now()}},undefined,{
+    githubSignIn:async()=>({login:'alice'}),connectLeetCode:async()=>({connected:true}),defaultCollection:async()=>{prepared++;return {config:{...config,authMethod:'oauth'},url:'https://github.com/alice/practice'};}
+  });
+  assert.equal((await b.send({type:'GITHUB_LOGIN'})).ok,true);assert.equal(prepared,1);assert.equal(b.state.config.repo,'practice');assert.equal(b.state.setupState.ready,true);
 });

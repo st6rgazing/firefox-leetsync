@@ -10,8 +10,22 @@ async function badge(text, color = "#285b48") {
   await browser.action.setBadgeBackgroundColor({ color });
 }
 async function drain() {
-  const { config, pending = [], history = [] } = await browser.storage.local.get(["config", "pending", "history"]);
-  if (!config?.enabled || !pending.length) return { paused: !config?.enabled };
+  const { config, pending = [], history = [], progressDirty } = await browser.storage.local.get(["config", "pending", "history", "progressDirty"]);
+  if (!config?.enabled) return { paused: true };
+  if(!pending.length && progressDirty) {
+    try {
+      const {attempts=[],profile}=await browser.storage.local.get(["attempts","profile"]);
+      await LeetSync.publish(config,null,attempts,profile);
+      await browser.storage.local.set({progressDirty:false,lastError:null});
+      await browser.alarms.clear("retry");await badge("");
+      return {updated:true};
+    } catch(error) {
+      await browser.storage.local.set({lastError:error.message});
+      await browser.alarms.create("retry",{delayInMinutes:2});
+      await badge("!","#a44b35");return {queued:true,error:error.message};
+    }
+  }
+  if(!pending.length)return {count:0};
   await badge("…");
   const queue = [...pending];
   let count = 0;
@@ -26,7 +40,7 @@ async function drain() {
       history.unshift({ id: item.id, title: item.title, at: Date.now(), path: result.path, unchanged: result.unchanged,
         url: `https://github.com/${encodeURIComponent(config.owner)}/${encodeURIComponent(config.repo)}/blob/${encodeURIComponent(config.branch)}/${result.path.split("/").map(encodeURIComponent).join("/")}` });
       queue.shift(); count++;
-      await browser.storage.local.set({ pending: queue, history: history.slice(0, 200), lastError: null });
+      await browser.storage.local.set({ pending: queue, history: history.slice(0, 200), lastError: null, progressDirty:false });
     } catch (error) {
       await browser.storage.local.set({ lastError: error.message });
       await browser.alarms.create("retry", { delayInMinutes: 2 });
@@ -39,6 +53,20 @@ async function drain() {
   return { count };
 }
 const destination = config => `${config.owner}/${config.repo}/${config.branch}/${config.directory}`;
+async function automaticSetup() {
+  const {config,setupIntent,githubAuth,leetcodeConnection}=await browser.storage.local.get(["config","setupIntent","githubAuth","leetcodeConnection"]);
+  if(config || !setupIntent || !githubAuth || !leetcodeConnection?.connected || Date.now()-leetcodeConnection.checkedAt>120000)return;
+  await browser.storage.local.set({setupState:{working:true}});
+  try {
+    const result=await LeetSync.defaultCollection();
+    await browser.storage.local.set({config:result.config,progressDirty:true,lastError:null,setupIntent:false,setupState:{ready:true}});
+    await browser.alarms.create("retry",{delayInMinutes:1});
+    const tabs=await browser.tabs.query({url:"https://leetcode.com/*"});
+    for(const tab of tabs)void browser.tabs.sendMessage(tab.id,{type:"CONNECTION_READY"}).catch(()=>{});
+  } catch(error) {
+    await browser.storage.local.set({setupIntent:false,setupState:{error:error.message}});
+  }
+}
 async function checkAccount(username) {
   if (typeof username !== "string" || !username.trim()) throw new Error("Sign in to LeetCode first.");
   const { trackedUsername } = await browser.storage.local.get("trackedUsername");
@@ -56,9 +84,9 @@ async function record(raw) {
   else attempts.unshift(metadata);
   const shouldSync = !!config && (item.statusCode === 10 || config.syncAttempts);
   if (shouldSync) pending.push(item);
-  await browser.storage.local.set({ attempts, pending });
+  await browser.storage.local.set({ attempts, pending, progressDirty:true });
+  await browser.alarms.create("retry", { delayInMinutes: 1 });
   if (shouldSync) {
-    await browser.alarms.create("retry", { delayInMinutes: 1 });
     return drain();
   }
   return { tracked: true };
@@ -74,10 +102,21 @@ async function handle(message, sender) {
     if (!leetcode) throw new Error("Untrusted profile source.");
     const p = message.profile;
     if (!p || typeof p.username !== "string" || !Array.isArray(p.counts)) throw new Error("Invalid profile.");
+    return serial(async()=>{
     await checkAccount(p.username);
-    await browser.storage.local.set({ profile: { username: p.username.slice(0, 50),
+    const {profile:old,progressDirty}=await browser.storage.local.get(["profile","progressDirty"]);
+    const changed=!old || old.username!==p.username || JSON.stringify(old.counts)!==JSON.stringify(p.counts);
+    await browser.storage.local.set({progressDirty:!!progressDirty || changed, leetcodeConnection:{username:p.username,connected:true,checkedAt:Date.now()}, profile: { username: p.username.slice(0, 50),
       counts: p.counts.filter(c => ["All", "Easy", "Medium", "Hard"].includes(c.difficulty)).map(c => ({ difficulty: c.difficulty, count: Number(c.count) || 0, submissions: Number(c.submissions) || 0 })), at: Date.now() } });
+    if(changed)await browser.alarms.create("retry",{delayInMinutes:1});
+    void serial(automaticSetup).catch(()=>{});
     return { saved: true };
+    });
+  }
+  if(message?.type === "LEETCODE_SIGNED_OUT") {
+    if(!leetcode)throw new Error("Untrusted request.");
+    await browser.storage.local.set({leetcodeConnection:{connected:false,checkedAt:Date.now()}});
+    return {signedOut:true};
   }
   if (message?.type === "IMPORT_BATCH") {
     if (!leetcode || !Array.isArray(message.attempts) || message.attempts.length > 50) throw new Error("Invalid import batch.");
@@ -91,15 +130,41 @@ async function handle(message, sender) {
         if (!ids.has(item.id)) { attempts.push(item); ids.add(item.id); added++; }
       }
       attempts.sort((a,b)=>b.timestamp-a.timestamp);
-      await browser.storage.local.set({attempts});
+      await browser.storage.local.set({attempts,...(added?{progressDirty:true}:{})});
+      if(added)await browser.alarms.create("retry",{delayInMinutes:1});
       return {added};
     });
   }
   if (!internal) throw new Error("Untrusted request.");
+  if(message.type === "CONNECTION_STATUS")return LeetSync.connectionStatus();
+  if(message.type === "GITHUB_LOGIN") {
+    const result=await LeetSync.githubSignIn();
+    const {config}=await browser.storage.local.get("config");
+    if(!config)await browser.storage.local.set({setupIntent:true,setupState:null});
+    await LeetSync.connectLeetCode(false);
+    await serial(automaticSetup);
+    return result;
+  }
+  if(message.type === "LIST_REPOSITORIES")return LeetSync.listRepositories(message.page || 1);
+  if(message.type === "CONNECT_LEETCODE") {
+    const {config,githubAuth}=await browser.storage.local.get(["config","githubAuth"]);
+    if(!config && githubAuth)await browser.storage.local.set({setupIntent:true,setupState:null});
+    return LeetSync.connectLeetCode();
+  }
+  if(message.type === "CHECK_LEETCODE")return LeetSync.connectLeetCode(false);
+  if(message.type === "START_SYNC")return serial(async()=>{
+    const result=await LeetSync.prepareCollection(message.collection || {});
+    await browser.storage.local.set({config:result.config,lastError:null,progressDirty:true,setupIntent:false,setupState:{ready:true}});
+    await browser.alarms.create("retry",{delayInMinutes:1});
+    await badge("");
+    const tabs=await browser.tabs.query({url:"https://leetcode.com/*"});
+    for(const tab of tabs)void browser.tabs.sendMessage(tab.id,{type:"CONNECTION_READY"}).catch(()=>{});
+    return {started:true,url:result.url};
+  });
   if (message.type === "RESET_LIBRARY") return serial(async () => {
     const { importState } = await browser.storage.local.get("importState");
     if (importState?.running && Date.now() - importState.at < 120000) throw new Error("Stop the history import before resetting your library.");
-    await browser.storage.local.remove(["attempts", "profile", "trackedUsername", "importState", "pending", "lastError", "history"]);
+    await browser.storage.local.remove(["attempts", "profile", "trackedUsername", "leetcodeConnection", "importState", "pending", "lastError", "history", "progressDirty"]);
     await browser.alarms.clear("retry");
     return { reset: true };
   });
@@ -132,7 +197,8 @@ async function handle(message, sender) {
   });
   if (message.type === "RETRY") return serial(drain);
   if (message.type === "DISCONNECT") return serial(async () => {
-    await browser.storage.local.remove(["config", "pending", "lastError"]);
+    if(LeetSync.githubForget)await LeetSync.githubForget();
+    await browser.storage.local.remove(["config", "pending", "lastError", "setupIntent", "setupState"]);
     await browser.alarms.clear("retry");
     await badge("");
     return { disconnected: true };
@@ -152,3 +218,6 @@ browser.webRequest.onCompleted.addListener(details => {
   if (id) void browser.tabs.sendMessage(details.tabId, { type: "CAPTURE_SUBMISSION", id }).catch(() => {});
 }, { urls: ["https://leetcode.com/submissions/*/check/*", "https://leetcode.com/submissions/*/check/"] });
 browser.runtime.onStartup.addListener(() => { void browser.alarms.create("retry", { delayInMinutes: 1 }); });
+browser.runtime.onInstalled.addListener(details=>{
+  if(details.reason === "install")void browser.runtime.openOptionsPage();
+});
