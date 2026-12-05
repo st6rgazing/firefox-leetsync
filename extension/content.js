@@ -16,7 +16,10 @@
   }
   async function signedInUser() {
     const user = (await graphql("query { userStatus { username isSignedIn } }"))?.userStatus;
-    if (!user?.isSignedIn) throw new Error("Sign in to LeetCode first.");
+    if (!user?.isSignedIn) {
+      await browser.runtime.sendMessage({type:"LEETCODE_SIGNED_OUT"});
+      throw new Error("Sign in to LeetCode first.");
+    }
     return user.username;
   }
   async function details(id) {
@@ -113,6 +116,11 @@
     } finally { importing = false; }
   }
   browser.runtime.onMessage.addListener(message => {
+    if(message?.type === "CONNECTION_READY") {
+      completed.clear();
+      void capture(currentId(),true).catch(()=>{});
+      return Promise.resolve({ok:true});
+    }
     if (message?.type === "IMPORT_HISTORY") {
       if (!importing) void importHistory(message.backfill === true);
       return Promise.resolve({ok:true,started:true});
@@ -131,5 +139,16 @@
   setInterval(() => {
     if (document.visibilityState === "visible") void capture().catch(() => {});
   }, 2000);
+  // Detect a normal LeetCode login automatically; no passwords or session-cookie setup.
+  let checkingProfile=false;
+  async function autoProfile() {
+    if(checkingProfile || document.visibilityState!=="visible")return;
+    checkingProfile=true;
+    try {await profile();} catch { /* Keep the last known profile available offline. */ }
+    finally {checkingProfile=false;}
+  }
+  document.addEventListener("visibilitychange",()=>{void autoProfile();});
+  setInterval(()=>{void autoProfile();},45000);
+  void autoProfile();
   void capture().catch(() => {});
 })();
