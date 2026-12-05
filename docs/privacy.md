@@ -14,7 +14,7 @@ An optional advanced connection accepts a GitHub personal access token. That tok
 
 ## Practice data
 
-Submission metadata is retained locally. Source code awaiting upload remains in a local retry queue. Code and progress data are uploaded directly to your chosen GitHub repository. Repository visibility determines who can access the collection. New default collections are private; LeetSync does not change an existing repository's visibility.
+Submission metadata is retained locally. Source code awaiting upload remains in a local retry queue. Code and progress data are uploaded directly to your chosen GitHub repository. Unsuccessful-attempt sharing is off by default. Unless enabled, future GitHub uploads and generated statistics include accepted submissions only; all attempts remain available locally. Turning sharing off does not erase previously published files or Git history. Repository visibility determines who can access the collection. New default collections are private; LeetSync does not change an existing repository's visibility.
 
 LeetSync does not include advertising or analytics and does not sell data. Fonts and application code are packaged locally. Progress exports do not include GitHub credentials.
 

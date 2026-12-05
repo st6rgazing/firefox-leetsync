@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "LeetSync",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Track LeetCode attempts, progress, and stats. Sync your code to GitHub.",
   "permissions": ["storage", "alarms", "webRequest", "identity"],
   "host_permissions": ["https://api.github.com/*", "https://leetcode.com/*", "https://leetsync-auth.mis9424-a51.workers.dev/*"],

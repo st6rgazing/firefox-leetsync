@@ -43,7 +43,7 @@ Local tracking remains available without GitHub. Existing personal-token connect
 
 Sign in to LeetCode in Firefox and keep a LeetCode tab open. Choose **Refresh totals** to fetch lifetime solved totals. Choose **Import history** to retrieve the submission history available to your account, with difficulty and topic tags.
 
-Check **Include past code in GitHub** before importing if you want to backfill source files. This is slower and requires GitHub to be connected. Accepted code is uploaded by default; unsuccessful code follows your connection setting. Metadata-only imports do not upload source files. You can rerun an import without double-counting submissions.
+Check **Include past code in GitHub** before importing if you want to backfill source files. This is slower and requires GitHub to be connected. Accepted code is uploaded by default. **Include unsuccessful attempts on GitHub** is off by default and controls unsuccessful code, metadata, and derived GitHub statistics together. All attempts remain visible locally. Metadata-only imports do not upload source files. You can rerun an import without double-counting submissions.
 
 Keep the LeetCode tab open until the import finishes. Stopping or closing it preserves completed batches. Restart the import to continue; already imported records are deduplicated by submission ID. LeetCode may restrict historical access or throttle requests, so only the history returned by its API can be imported.
 
@@ -60,9 +60,11 @@ LeetSync/
     attempts/122.python3.py        # When unsuccessful-code uploads are enabled
 ```
 
-The root README includes lifetime solved totals, library acceptance, a practice calendar, difficulty breakdown, topic range, language mix, and links to saved code. LeetSync replaces only the section between `<!-- LEETSYNC:START -->` and `<!-- LEETSYNC:END -->`. If those markers are absent, it appends a section. Existing content outside the markers is preserved. Use a dedicated collection folder: generated files inside it are managed by the extension.
+The root README includes lifetime solved totals, a practice calendar, difficulty breakdown, topic range, language mix, and links to saved code. LeetSync replaces only the section between `<!-- LEETSYNC:START -->` and `<!-- LEETSYNC:END -->`. If those markers are absent, it appends a section. Existing content outside the markers is preserved. Use a dedicated collection folder: generated files inside it are managed by the extension.
 
-Imported metadata and captured submissions feed the same dashboard. Acceptance measures accepted submissions divided by all recorded attempts; problems solved counts distinct accepted problem slugs. A practice streak counts consecutive local calendar days with any submission, continuing through yesterday if you have not practiced today. It is a practice streak, not LeetCode's accepted-only streak. Topic coverage counts distinct solved problems per tag. No solving times are inferred.
+In Connection settings → Your collection, use **Include unsuccessful attempts on GitHub** and **Save sharing preference** to change publication at any time. Turning it off discards queued unsuccessful-code uploads and uses accepted submissions only in future generated README statistics and progress data. It does not remove previously uploaded source files, problem pages, or Git history. Repository visibility controls who can see published data.
+
+Imported metadata and captured submissions feed the same local dashboard. With unsuccessful-attempt sharing enabled, the GitHub README also shows library acceptance. Acceptance measures accepted submissions divided by all recorded attempts; problems solved counts distinct accepted problem slugs. A practice streak counts consecutive local calendar days with any submission, continuing through yesterday if you have not practiced today. It is a practice streak, not LeetCode's accepted-only streak. Topic coverage counts distinct solved problems per tag. No solving times are inferred.
 
 ## Development and checks
 
@@ -77,7 +79,7 @@ python3 scripts/preview.py
 
 The preview is at `http://127.0.0.1:4174/extension/dashboard.html`. It uses clearly labelled sample records and makes no live account requests. Add `?empty` for first-use states or `?error` for a queued-upload error. Open `/mobile` for narrow-screen previews. Preview adapters are outside `extension/` and are excluded from the package.
 
-`npm run lint` uses Mozilla's `web-ext` validator through npm. Without publisher configuration, `npm run build` creates `dist/leetsync-firefox-0.2.1-development.zip` and clearly reports sign-in as unavailable. After configuration, `python3 scripts/package.py --release` creates `dist/leetsync-firefox-0.2.1.zip`. The archive contains only extension files and bundled fonts; it excludes sample records, tests, server code, secrets, and preview tooling.
+`npm run lint` uses Mozilla's `web-ext` validator through npm. Without publisher configuration, `npm run build` creates `dist/leetsync-firefox-0.2.2-development.zip` and clearly reports sign-in as unavailable. After configuration, `python3 scripts/package.py --release` creates `dist/leetsync-firefox-0.2.2.zip`. The archive contains only extension files and bundled fonts; it excludes sample records, tests, server code, secrets, and preview tooling.
 
 The automated tests cover submission validation, Unicode source, deduplication, account isolation, queue recovery, historical backfill, calendar boundaries, README preservation, and atomic GitHub publication. Authenticated end-to-end syncing still needs verification with your LeetCode account and a test repository.
 

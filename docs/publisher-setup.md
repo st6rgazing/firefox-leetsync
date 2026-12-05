@@ -77,4 +77,4 @@ Use a test GitHub account/repository and an actual Firefox installation:
 
 OAuth's `repo` scope grants broader repository access than a fine-grained token; GitHub displays that scope during consent. LeetSync lists writable repositories and writes only to the collection the user configures. It never changes repository visibility or force-pushes. A public repository with the default name is never silently treated as a private one.
 
-Update the Mozilla privacy disclosure for the deployed sign-in service before uploading version 0.2.1. The old statement that LeetSync has no sign-in service no longer describes OAuth operation. See [the privacy policy](privacy.md).
+Update the Mozilla privacy disclosure for the deployed sign-in service before uploading version 0.2.2. The old statement that LeetSync has no sign-in service no longer describes OAuth operation. See [the privacy policy](privacy.md).
