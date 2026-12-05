@@ -6,13 +6,19 @@ The implementation uses Firefox's identity flow, OAuth state validation, PKCE S2
 
 ## 1. Register the OAuth app
 
-Load the development extension in Firefox. Open Connection settings, then the **one-time app registration** link. That page displays the exact callback from `browser.identity.getRedirectURL()`. This callback is tied to the explicit extension ID in the manifest; preserve that ID across releases.
+For this repository's current extension ID, `leetsync@mariam.local`, the standard Firefox callback is:
+
+```text
+https://312940b886555e2d96b744cfa59af621a7b7ae96.extensions.allizom.org/
+```
+
+Paste that complete address, including the final slash, into GitHub's Authorization callback URL field. You can also confirm it by loading the development extension in Firefox and opening Connection settings → one-time app registration. The publisher page calls `browser.identity.getRedirectURL()` directly. Preserve the extension ID across releases; a different ID produces a different callback.
 
 In [GitHub's OAuth app registration](https://github.com/settings/applications/new), use:
 
 - Application name: **LeetSync for Firefox**
 - Homepage URL: **https://github.com/st6rgazing/firefox-leetsync**
-- Authorization callback URL: **the exact URL displayed on LeetSync's publisher page**
+- Authorization callback URL: **the address above**
 - Wildcard callbacks: **off**
 - Device flow: **off**
 
