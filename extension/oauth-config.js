@@ -1,7 +1,6 @@
 "use strict";
-// Public publisher configuration. Never put a client secret in this file.
-// Configure once with scripts/configure-oauth.py before distributing the add-on.
+// Public publisher configuration. Never include a client secret.
 globalThis.LEETSYNC_OAUTH = Object.freeze({
-  "clientId": "",
+  "clientId": "Ov23lijU7ufvnJxi32Nt",
   "serviceUrl": ""
 });
