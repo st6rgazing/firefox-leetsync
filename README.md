@@ -4,7 +4,7 @@
 
 A personal record of LeetCode practice. Track every attempt, understand your topic range, and keep an organized collection of your code on GitHub.
 
-**Version 0.2 development status:** browser sign-in and automatic collection setup are implemented. The publisher must complete the [one-time GitHub app and sign-in service setup](docs/publisher-setup.md) before distributing a working OAuth release. Release packaging rejects missing configuration.
+**Version 0.2:** browser sign-in is configured and the [sign-in service is deployed](https://leetsync-auth.mis9424-a51.workers.dev/health). Service health, callback matching, and provider connectivity have been checked. Authenticated end-to-end syncing still needs testing with real accounts. See [publisher setup](docs/publisher-setup.md) for deployment maintenance; release packaging rejects missing configuration.
 
 ## What it does
 

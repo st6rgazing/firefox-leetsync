@@ -2,6 +2,8 @@
 
 This setup is for the extension publisher. People installing the configured release click **Connect GitHub**, approve GitHub's consent screen, and sign in to LeetCode. No personal tokens or developer registration are required from them.
 
+This repository is now configured for `https://leetsync-auth.mis9424-a51.workers.dev`. The service is deployed and its [health check](https://leetsync-auth.mis9424-a51.workers.dev/health) returns `{"ok":true}`. The instructions below describe recreating or maintaining that setup, not steps every installer must perform.
+
 The implementation uses Firefox's identity flow, OAuth state validation, PKCE S256, and automatic credential refresh. GitHub requires the OAuth app's client secret during the authorization-code exchange, so the secret belongs in the included sign-in service, never in the downloadable extension.
 
 ## 1. Register the OAuth app
