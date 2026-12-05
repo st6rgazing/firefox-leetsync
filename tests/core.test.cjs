@@ -138,3 +138,60 @@ test('two connected accounts finish default setup without a third confirmation b
   });
   assert.equal((await b.send({type:'GITHUB_LOGIN'})).ok,true);assert.equal(prepared,1);assert.equal(b.state.config.repo,'practice');assert.equal(b.state.setupState.ready,true);
 });
+
+test('GitHub publication excludes unsuccessful code, records and derived stats unless opted in',async()=>{
+  const original=core.github;
+  const accepted=item(),failed=item({id:'999',statusCode:11,title:'PRIVATE_FAILED_TITLE',slug:'private-failed-problem',code:'PRIVATE_FAILED_CODE',language:'java'});
+  const profile={username:'alice',at:Date.now(),counts:[{difficulty:'All',count:10,submissions:12345}]};
+  try {
+    for(const syncAttempts of [false,true]) {
+      let files;
+      core.github=async(c,url,options={})=>{
+        if(url.includes('/git/ref/'))return {object:{sha:'head'}};
+        if(url.includes('/git/commits/head'))return {tree:{sha:'base'}};
+        if(url.includes('/contents/README.md'))return null;
+        if(url.endsWith('/git/trees')){files=JSON.parse(options.body).tree;return {sha:'next-tree'};}
+        if(url.endsWith('/git/commits'))return {sha:'next-commit'};
+        if(url.includes('/git/refs/'))return {};
+        throw new Error('Unexpected request');
+      };
+      await core.publish({...config,syncAttempts},accepted,[accepted,failed],profile);
+      const progress=JSON.parse(files.find(f=>f.path.endsWith('progress.json')).content);
+      assert.equal(progress.attempts.length,syncAttempts?2:1);
+      assert.equal(progress.publication.includeUnsuccessfulAttempts,syncAttempts);
+      assert.ok(progress.attempts.every(a=>!('code' in a)));
+      assert.ok(!JSON.stringify(files).includes('12345'));
+      const readme=files.find(f=>f.path==='README.md').content;
+      const svg=files.find(f=>f.path.endsWith('progress.svg')).content;
+      if(!syncAttempts){
+        assert.ok(!JSON.stringify(files).includes('PRIVATE_FAILED'));
+        assert.ok(!JSON.stringify(files).includes('java'));
+        assert.ok(readme.includes('Accepted submissions'));
+        assert.ok(svg.includes('accepted submissions only'));
+        await assert.rejects(core.publish({...config,syncAttempts},failed,[accepted,failed],profile),/turned off/);
+      } else {
+        assert.ok(readme.includes('50%'));
+        assert.ok(svg.includes('50%'));
+        await core.publish({...config,syncAttempts},failed,[accepted,failed],profile);
+        assert.ok(files.some(f=>f.path.includes('/attempts/999.')));
+      }
+    }
+  } finally {core.github=original;}
+});
+test('turning off attempt sharing drops queued failures while preserving local history and accepted uploads',async()=>{
+  const accepted=item(),failed=item({id:'999',statusCode:11}),published=[];
+  const b=background({config:{...config,syncAttempts:true},pending:[failed,accepted],attempts:[failed,accepted]},async(c,a)=>{published.push(a?.id);return {path:'source.py'};});
+  assert.equal((await b.send({type:'UPDATE_ATTEMPT_VISIBILITY',includeAttempts:'false'})).ok,false);
+  assert.equal((await b.send({type:'UPDATE_ATTEMPT_VISIBILITY',includeAttempts:false})).ok,true);
+  assert.equal(b.state.pending.length,1);assert.equal(b.state.attempts.length,2);assert.equal(b.state.config.syncAttempts,false);
+  assert.equal(b.state.progressDirty,true);
+  await b.send({type:'RETRY'});assert.deepEqual(published,['123']);
+  assert.equal((await b.send({type:'UPDATE_ATTEMPT_VISIBILITY',includeAttempts:true})).ok,true);
+  assert.equal(b.state.config.syncAttempts,true);
+});
+test('retry never uploads an old queued unsuccessful submission when sharing is off',async()=>{
+  const failed=item({statusCode:11});let publications=0;
+  const b=background({config,pending:[failed],attempts:[failed]},async(c,a)=>{assert.equal(a,null);publications++;return {path:'README.md'};});
+  await b.send({type:'RETRY'});
+  assert.equal(b.state.pending.length,0);assert.equal(b.state.attempts.length,1);assert.equal(publications,1);
+});

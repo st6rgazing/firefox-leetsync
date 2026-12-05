@@ -10,8 +10,11 @@ async function badge(text, color = "#285b48") {
   await browser.action.setBadgeBackgroundColor({ color });
 }
 async function drain() {
-  const { config, pending = [], history = [], progressDirty } = await browser.storage.local.get(["config", "pending", "history", "progressDirty"]);
+  const { config, pending: storedPending = [], history = [], progressDirty: storedDirty } = await browser.storage.local.get(["config", "pending", "history", "progressDirty"]);
   if (!config?.enabled) return { paused: true };
+  const pending = storedPending.filter(a => a.statusCode === 10 || config.syncAttempts === true);
+  const progressDirty = storedDirty || pending.length !== storedPending.length;
+  if (pending.length !== storedPending.length) await browser.storage.local.set({pending,progressDirty:true});
   if(!pending.length && progressDirty) {
     try {
       const {attempts=[],profile}=await browser.storage.local.get(["attempts","profile"]);
@@ -161,6 +164,15 @@ async function handle(message, sender) {
     for(const tab of tabs)void browser.tabs.sendMessage(tab.id,{type:"CONNECTION_READY"}).catch(()=>{});
     return {started:true,url:result.url};
   });
+  if (message.type === "UPDATE_ATTEMPT_VISIBILITY") return serial(async () => {
+    if (typeof message.includeAttempts !== "boolean") throw new Error("Choose whether to share unsuccessful attempts.");
+    const {config,pending=[]}=await browser.storage.local.get(["config","pending"]);
+    if (!config) throw new Error("Connect GitHub before changing sharing preferences.");
+    config.syncAttempts=message.includeAttempts;
+    await browser.storage.local.set({config,pending:pending.filter(a=>a.statusCode===10 || message.includeAttempts),progressDirty:true});
+    await browser.alarms.create("retry",{delayInMinutes:1});
+    return {saved:true};
+  });
   if (message.type === "RESET_LIBRARY") return serial(async () => {
     const { importState } = await browser.storage.local.get("importState");
     if (importState?.running && Date.now() - importState.at < 120000) throw new Error("Stop the history import before resetting your library.");
@@ -181,8 +193,8 @@ async function handle(message, sender) {
     if (old && pending.length && ["owner", "repo", "branch", "directory"].some(k => old[k] !== config[k])) {
       throw new Error("Wait for queued uploads to finish, or disconnect before changing the destination.");
     }
-    await browser.storage.local.set({ config, lastError: null });
-    if (pending.length) await browser.alarms.create("retry", { delayInMinutes: 1 });
+    await browser.storage.local.set({ config, lastError: null, progressDirty:true });
+    if (pending.length || config.enabled) await browser.alarms.create("retry", { delayInMinutes: 1 });
     await badge("");
     return { connected: true, branch: config.branch };
   });
