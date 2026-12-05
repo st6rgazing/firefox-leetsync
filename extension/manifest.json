@@ -4,7 +4,7 @@
   "version": "0.2.0",
   "description": "Track LeetCode attempts, progress, and stats. Sync your code to GitHub.",
   "permissions": ["storage", "alarms", "webRequest", "identity"],
-  "host_permissions": ["https://api.github.com/*", "https://leetcode.com/*"],
+  "host_permissions": ["https://api.github.com/*", "https://leetcode.com/*", "https://leetsync-auth.mis9424-a51.workers.dev/*"],
   "background": { "scripts": ["core.js", "oauth-config.js", "auth.js", "setup.js", "collection.js", "background.js"] },
   "action": {
     "default_title": "LeetSync",
