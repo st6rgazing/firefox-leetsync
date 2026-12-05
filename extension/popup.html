@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LeetSync</title><link rel="stylesheet" href="styles.css"></head>
+<body class="popup">
+<header><a class="brand" href="dashboard.html" target="_blank"><img src="icons/icon.svg" alt="">LeetSync</a><button id="settings" class="icon-button" aria-label="Open settings"><svg class="icon"><use href="icons/ui.svg#settings"/></svg></button></header>
+<main>
+<div class="popup-heading"><h1>Your practice log</h1><span class="popup-date" id="popup-date"></span></div>
+<div class="status-line"><span id="connection">Tracking locally</span><button id="toggle" class="text-button" hidden>Pause sync</button></div>
+<div class="metrics compact"><article><strong id="solved">0</strong><span>problems solved</span></article><article><strong id="streak">0</strong><span>day streak</span></article><article><strong id="attempts">0</strong><span>submissions</span></article></div>
+<section class="activity-preview"><div class="section-title"><h2>Latest submissions</h2><span id="queue"></span></div><div id="recent" class="recent"></div></section>
+<button id="sync-current" class="primary full">Capture this submission<svg class="icon"><use href="icons/ui.svg#plus"/></svg></button>
+<p id="message" role="status" aria-live="polite" class="message"></p>
+<button id="dashboard" class="dashboard-link">Open practice overview<svg class="icon"><use href="icons/ui.svg#arrow"/></svg></button>
+</main><footer><span>LeetCode → GitHub</span><span>Firefox edition</span></footer>
+<script src="core.js"></script><script src="ui.js"></script><script src="popup.js"></script>
+</body></html>
