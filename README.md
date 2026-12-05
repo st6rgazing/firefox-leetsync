@@ -4,6 +4,8 @@
 
 A personal record of LeetCode practice. Track every attempt, understand your topic range, and keep an organized collection of your code on GitHub.
 
+**Version 0.2 development status:** browser sign-in and automatic collection setup are implemented. The publisher must complete the [one-time GitHub app and sign-in service setup](docs/publisher-setup.md) before distributing a working OAuth release. Release packaging rejects missing configuration.
+
 ## What it does
 
 - Captures accepted and unsuccessful submissions while you use LeetCode.
@@ -23,19 +25,19 @@ Requires Firefox Desktop 140 or newer. The source is a complete extension; no fr
 2. In Firefox, open `about:debugging#/runtime/this-firefox`.
 3. Choose **Load Temporary Add-on**, then select `extension/manifest.json`.
 4. Open LeetCode and refresh any LeetCode tabs that were already open.
-5. Open the LeetSync toolbar button, then **Open practice overview**.
+5. The connection screen opens automatically. Connect your accounts there, then use the toolbar to open your practice overview.
 
 Temporary add-ons are removed when Firefox restarts. Permanent installation requires a Mozilla-signed add-on; the generated ZIP is unsigned and has not been published to the Firefox Add-ons store. Firefox Android is declared at version 142+, but its layout and installation have not been device-tested.
 
-## Connect GitHub
+## Connect once, then keep solving
 
-1. Create a repository and initialize it with a README. Private repositories work.
-2. Create a [fine-grained GitHub token](https://github.com/settings/personal-access-tokens/new), restricted to that repository, with **Contents: read and write**.
-3. Open **Connection settings** in LeetSync. Paste a repository URL or enter its owner and name, choose a dedicated collection folder, and enter your token.
-4. Choose **Verify & connect**. LeetSync validates the repository and branch before saving.
-5. Enable **Include unsuccessful attempts on GitHub** if you want their source code uploaded alongside accepted solutions.
+1. Choose **Connect GitHub** and approve the GitHub sign-in screen.
+2. Sign in to LeetCode normally. If you are already signed in, LeetSync detects that session.
+3. LeetSync creates or reuses a private **leetcode-solutions** repository and starts syncing automatically. There is no third confirmation step and no token to create or copy.
 
-Branch protection and organization token-approval rules still apply. LeetSync never force-pushes your solution repository.
+To use another destination, expand **Use a different repository or change preferences**. Choose an existing repository or create another collection. Branch, folder, and unsuccessful-source preferences remain optional. A pre-existing public repository with the default name requires explicit selection; it is never silently assumed to be private.
+
+Local tracking remains available without GitHub. Existing personal-token connections are preserved through an optional advanced fallback. GitHub's consent screen requests the OAuth repository scope; organization approval and branch protection still apply. LeetSync never force-pushes or changes an existing repository's visibility. Expiring GitHub credentials are renewed automatically; revoked authorization requires reconnecting.
 
 ## Bring in your existing progress
 
@@ -75,13 +77,13 @@ python3 scripts/preview.py
 
 The preview is at `http://127.0.0.1:4174/extension/dashboard.html`. It uses clearly labelled sample records and makes no live account requests. Add `?empty` for first-use states or `?error` for a queued-upload error. Open `/mobile` for narrow-screen previews. Preview adapters are outside `extension/` and are excluded from the package.
 
-`npm run lint` uses Mozilla's `web-ext` validator through npm. `npm run build` creates `dist/leetsync-firefox-0.1.0.zip`. The archive contains only production extension files, including locally bundled, openly licensed fonts. It does not contain sample records, test files, tokens, or preview tooling.
+`npm run lint` uses Mozilla's `web-ext` validator through npm. Without publisher configuration, `npm run build` creates `dist/leetsync-firefox-0.2.0-development.zip` and clearly reports sign-in as unavailable. After configuration, `python3 scripts/package.py --release` creates `dist/leetsync-firefox-0.2.0.zip`. The archive contains only extension files and bundled fonts; it excludes sample records, tests, server code, secrets, and preview tooling.
 
 The automated tests cover submission validation, Unicode source, deduplication, account isolation, queue recovery, historical backfill, calendar boundaries, README preservation, and atomic GitHub publication. Authenticated end-to-end syncing still needs verification with your LeetCode account and a test repository.
 
 ## Privacy and account boundaries
 
-There is no LeetSync server or analytics. The GitHub token is stored in Firefox's local extension storage, which is not encrypted, and sent only to `api.github.com`. It is never included in exported progress. LeetCode requests use your existing browser session; LeetSync does not store your session cookie.
+GitHub sign-in uses a small publisher-operated service to exchange authorization codes and renew credentials. It does not receive solution code or progress, and has no user database or analytics. The app secret stays in that service. User credentials stay in local Firefox storage, which is not encrypted by LeetSync; they are excluded from progress exports. LeetCode uses your existing browser session and LeetSync does not retain its session cookie. See the [privacy policy](docs/privacy.md) for the full data flow and controls.
 
 Submission metadata is retained locally. Source code is retained in the upload queue until it is successfully saved to your chosen repository. Published collections include your profile username, problems, verdicts, timestamps, topics, and performance metadata. Repository visibility controls who can read that collection. **Disconnect** removes the saved GitHub connection and queued uploads. **Reset local library** clears local progress after confirmation and leaves GitHub files intact.
 

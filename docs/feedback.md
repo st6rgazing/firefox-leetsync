@@ -18,7 +18,7 @@ The visual direction is a personal practice journal: warm paper, dark ink, fores
 
 ## Follow-up opportunities
 
-- GitHub OAuth after registering an application and defining its deployment configuration.
+- Complete the publisher's GitHub OAuth registration and deploy the included sign-in service; browser sign-in and renewal are implemented in version 0.2.
 - Device testing on Firefox Android and authenticated end-to-end testing against a test repository.
 - A signed release through Mozilla Add-ons.
 - Optional notes, explicit revision scheduling, and longer-term weekly comparisons.
