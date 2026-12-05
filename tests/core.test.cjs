@@ -25,6 +25,11 @@ test('source paths preserve attempts and use real language extensions',()=>{
   assert.equal(core.pathFor(config,item()),'LeetSync/two-sum/accepted/123.python3.py');
   assert.equal(core.pathFor(config,item({id:'124',statusCode:11,language:'pandas'})),'LeetSync/two-sum/attempts/124.pandas.py');
 });
+test('OAuth settings do not require a manually copied token',()=>{
+  const oauth=core.settings({...config,token:'',authMethod:'oauth',githubUserId:42});
+  assert.equal(oauth.authMethod,'oauth');assert.equal(oauth.githubUserId,42);assert.equal(oauth.token,'');
+  assert.throws(()=>core.settings({...config,token:''}),/access token/);
+});
 test('Unicode source encoding round-trips',()=>{
   const value='// résumé 🌱\n答案';
   assert.equal(Buffer.from(core.base64(value),'base64').toString('utf8'),value);

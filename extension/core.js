@@ -21,9 +21,10 @@
       branch: String(input.branch || "").trim(), directory: String(input.directory || "").trim().replace(/^\/+|\/+$/g, ""),
       token: String(input.token || "").trim(), enabled: input.enabled !== false, syncAttempts: input.syncAttempts === true
     };
+    if(input.authMethod === "oauth") Object.assign(value,{authMethod:"oauth",githubUserId:input.githubUserId});
     if (!/^[a-z\d](?:[a-z\d-]{0,38})$/i.test(value.owner)) throw new Error("Enter a valid GitHub owner or organization.");
     if (!/^[\w.-]{1,100}$/.test(value.repo) || [".", ".."].includes(value.repo)) throw new Error("Enter a repository name, rather than a URL.");
-    if (!value.token || /\s/.test(value.token)) throw new Error("Enter your GitHub access token.");
+    if ((!value.token && value.authMethod !== "oauth") || /\s/.test(value.token)) throw new Error("Enter your GitHub access token.");
     if (!value.directory) throw new Error("Choose a dedicated collection folder.");
     if (value.directory && value.directory.split("/").some(s => !/^[\w.-]+$/.test(s) || [".", ".."].includes(s))) {
       throw new Error("Use letters, numbers, dashes, or underscores in the folder path.");
@@ -57,6 +58,7 @@
     return btoa(binary);
   }
   async function github(config, path, options = {}, fetcher = fetch) {
+    if(config.authMethod === "oauth") config = await root.LeetSync.githubConnection(config);
     const response = await fetcher(`https://api.github.com${path}`, {
       ...options,
       headers: {
@@ -68,8 +70,8 @@
     if (response.status === 404 && options.allowMissing) return null;
     if (!response.ok) {
       const reasons = {
-        401: "GitHub rejected the token. Check that it is valid and has not expired.",
-        403: "GitHub denied access. Check Contents: read and write permission, organization approval, or rate limits.",
+        401: config.authMethod === "oauth" ? "Your GitHub connection expired or was revoked. Reconnect GitHub in Connection settings." : "GitHub rejected the token. Check that it is valid and has not expired.",
+        403: config.authMethod === "oauth" ? "GitHub denied this upload. Check repository access, organization approval, branch rules, or rate limits." : "GitHub denied access. Check Contents: read and write permission, organization approval, or rate limits.",
         404: "Repository or branch not found. Check its name and the token’s repository access.",
         409: "GitHub reported a conflict. Retry the sync.",
         422: "GitHub could not save this file. Check the branch and repository rules."
