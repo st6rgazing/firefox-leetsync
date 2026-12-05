@@ -43,9 +43,15 @@
     return {waiting:true};
   }
   async function status() {
-    const {githubAuth,config,leetcodeConnection}=await browser.storage.local.get(["githubAuth","config","leetcodeConnection"]);
+    const {githubAuth,config,leetcodeConnection,setupState}=await browser.storage.local.get(["githubAuth","config","leetcodeConnection","setupState"]);
     return {oauthReady:LeetSync.oauthReady(),github:githubAuth?{login:githubAuth.login}:config?{login:config.owner,legacy:true}:null,
-      leetcode:leetcodeConnection || null,collection:config?{owner:config.owner,repo:config.repo,enabled:config.enabled}:null};
+      leetcode:leetcodeConnection || null,setup:setupState || null,collection:config?{owner:config.owner,repo:config.repo,enabled:config.enabled}:null};
   }
-  Object.assign(LeetSync,{listRepositories:repositories,prepareCollection,connectLeetCode,connectionStatus:status});
+  async function defaultCollection() {
+    const auth=await LeetSync.githubAccess();
+    const existing=await LeetSync.github({token:auth.token},`/repos/${encodeURIComponent(auth.login)}/leetcode-solutions`,{allowMissing:true});
+    if(existing && !existing.private)throw new Error("Your existing leetcode-solutions repository is public. Choose it explicitly or use a different name in Collection preferences.");
+    return prepareCollection({mode:existing?"existing":"create",owner:auth.login,repo:"leetcode-solutions",private:true});
+  }
+  Object.assign(LeetSync,{listRepositories:repositories,prepareCollection,defaultCollection,connectLeetCode,connectionStatus:status});
 })();

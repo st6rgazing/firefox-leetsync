@@ -41,3 +41,12 @@ test('LeetCode connection reuses a signed-in tab without opening a login page',a
   h.browser.tabs.sendMessage=async()=>({ok:true});h.browser.tabs.update=async(id)=>h.calls.push({active:id});
   assert.equal((await h.api.connectLeetCode()).connected,true);assert.equal(h.calls[0].active,7);
 });
+test('automatic setup reuses an existing private collection',async()=>{
+  const h=setup({name:'leetcode-solutions',private:true,permissions:{push:true}});
+  const result=await h.api.defaultCollection();assert.equal(result.config.repo,'leetcode-solutions');
+  assert.ok(!h.calls.some(c=>c.options?.method==='POST'));
+});
+test('automatic setup never assumes a public repository is private',async()=>{
+  const h=setup({name:'leetcode-solutions',private:false,permissions:{push:true}});
+  await assert.rejects(h.api.defaultCollection(),/public/);
+});
