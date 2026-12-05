@@ -8,10 +8,10 @@ The implementation uses Firefox's identity flow, OAuth state validation, PKCE S2
 
 ## 1. Register the OAuth app
 
-For this repository's current extension ID, `leetsync@mariam.local`, the standard Firefox callback is:
+For this repository's current extension ID, `firefox-leetsync@st6rgazing`, the standard Firefox callback is:
 
 ```text
-https://312940b886555e2d96b744cfa59af621a7b7ae96.extensions.allizom.org/
+https://eca3acad2135438db79b0f90c4841fde244d3f46.extensions.allizom.org/
 ```
 
 Paste that complete address, including the final slash, into GitHub's Authorization callback URL field. You can also confirm it by loading the development extension in Firefox and opening Connection settings → one-time app registration. The publisher page calls `browser.identity.getRedirectURL()` directly. Preserve the extension ID across releases; a different ID produces a different callback.
@@ -77,4 +77,4 @@ Use a test GitHub account/repository and an actual Firefox installation:
 
 OAuth's `repo` scope grants broader repository access than a fine-grained token; GitHub displays that scope during consent. LeetSync lists writable repositories and writes only to the collection the user configures. It never changes repository visibility or force-pushes. A public repository with the default name is never silently treated as a private one.
 
-Update the Mozilla privacy disclosure for the deployed sign-in service before uploading version 0.2.0. The old statement that LeetSync has no sign-in service no longer describes OAuth operation. See [the privacy policy](privacy.md).
+Update the Mozilla privacy disclosure for the deployed sign-in service before uploading version 0.2.1. The old statement that LeetSync has no sign-in service no longer describes OAuth operation. See [the privacy policy](privacy.md).
