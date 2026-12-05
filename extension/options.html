@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GitHub connection · LeetSync</title><link rel="stylesheet" href="styles.css"></head>
+<body><div class="shell setup-shell">
+<header class="topbar"><a href="dashboard.html" class="brand"><img src="icons/icon.svg" alt="">LeetSync</a><a href="dashboard.html" class="text-link"><svg class="icon"><use href="icons/ui.svg#back"/></svg>Practice overview</a></header>
+<main class="setup-layout"><div>
+<div class="setup-heading"><div class="page-kicker">GitHub connection</div><h1>Your solution library,<br>on your terms.</h1><p>Save your code and a visual progress summary to a repository you own. Private repositories work too.</p></div>
+<form id="connect-form">
+<section class="form-section"><h2><span class="section-number">01 /</span>Choose a destination</h2>
+<label>Repository name or GitHub URL<input id="repo" required placeholder="https://github.com/you/leetcode" autocomplete="off" spellcheck="false"></label>
+<div class="form-grid"><label>Owner or organization <span class="field-note">(if using a name)</span><input id="owner" placeholder="your-username" autocomplete="off"></label><label>Branch <span class="field-note">(optional)</span><input id="branch" placeholder="Repository default"></label></div>
+<label>Collection folder<input id="directory" required value="LeetSync" placeholder="LeetSync"><span class="help">A dedicated folder for solution files, problem notes, and progress data.</span></label>
+</section>
+<section class="form-section"><h2><span class="section-number">02 /</span>Allow GitHub access</h2>
+<label>Fine-grained personal access token<input id="token" type="password" placeholder="github_pat_…" autocomplete="off" spellcheck="false"><span class="help">Choose this repository only and set <strong>Contents → Read and write</strong>. Leave blank to keep a saved token.</span></label>
+<div class="token-tools"><a class="text-link" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noreferrer">Create a token on GitHub<svg class="icon"><use href="icons/ui.svg#external"/></svg></a><button type="button" id="show-token" class="text-button" aria-pressed="false">Show token</button></div>
+<label class="check-row"><input type="checkbox" id="syncAttempts"><span>Include unsuccessful attempts on GitHub<span class="help">All attempts contribute to local stats. This also saves their source code in the collection.</span></span></label>
+</section>
+<p class="notice">Start with a repository that has an initial commit. LeetSync updates its own section of the root README and manages files inside your collection folder.</p>
+<button class="primary" type="submit" id="save">Verify & connect<svg class="icon"><use href="icons/ui.svg#arrow"/></svg></button><p id="message" role="status" aria-live="polite" class="message"></p>
+</form></div>
+<aside class="setup-aside"><h2>From practice to collection.</h2><p class="help">A readable history of your work, with an automatically updated summary at the front.</p>
+<div class="repo-specimen"><div class="specimen-label"><svg class="icon"><use href="icons/ui.svg#folder"/></svg>your-repository</div><pre>README.md          ← visual summary
+LeetSync/
+  assets/progress.svg
+  progress.json
+  two-sum/
+    README.md
+    accepted/
+      123.python3.py
+    attempts/
+      122.python3.py</pre></div>
+<div class="aside-note"><h3>Direct. Local. Yours.</h3><p>Your token stays in local Firefox storage and is sent only to GitHub. Local storage is not encrypted. Code and progress data go directly to your repository; there is no LeetSync server or analytics.</p><p>The root README keeps everything outside the LeetSync markers. Solution files are preserved by submission ID.</p><button id="disconnect" class="danger" hidden>Disconnect GitHub and discard queued uploads</button></div>
+</aside></main>
+<footer><span>LeetSync for Firefox</span><span><a href="dashboard.html">Return to your practice log</a></span></footer>
+</div><script src="core.js"></script><script src="ui.js"></script><script src="options.js"></script></body></html>
