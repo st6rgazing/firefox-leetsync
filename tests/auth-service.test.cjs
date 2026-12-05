@@ -14,8 +14,9 @@ test('exchange rejects mismatched callbacks, invalid clients, and missing PKCE',
 test('exchange sends the app secret only to GitHub and returns limited fields',async()=>{
   const original=global.fetch;let forwarded;
   global.fetch=async(url,options)=>{
-    assert.equal(url,'https://github.com/login/oauth/access_token');assert.equal(options.redirect,'error');
-    forwarded=JSON.parse(options.body);
+    assert.equal(url,'https://github.com/login/oauth/access_token');assert.equal(options.redirect,'manual');
+    assert.equal(options.headers['User-Agent'],'LeetSync-Firefox/0.2.0');
+    forwarded=Object.fromEntries(new URLSearchParams(options.body));
     return Response.json({access_token:'managed-token',token_type:'bearer',scope:'repo',unexpected:'discard this'});
   };
   try {
@@ -28,7 +29,7 @@ test('exchange sends the app secret only to GitHub and returns limited fields',a
 test('refresh credentials use the refresh grant without exposing upstream errors',async()=>{
   const original=global.fetch;
   global.fetch=async(url,options)=>{
-    assert.equal(JSON.parse(options.body).grant_type,'refresh_token');
+    assert.equal(new URLSearchParams(options.body).get('grant_type'),'refresh_token');
     return Response.json({error:'bad_refresh_token',error_description:env.GITHUB_CLIENT_SECRET});
   };
   try {
@@ -42,4 +43,12 @@ test('service handles preflight, unknown routes, missing configuration, and over
   assert.equal((await service.fetch(request('/unknown',null,'GET'),env)).status,404);
   assert.equal((await service.fetch(request('/exchange'),{})).status,503);
   assert.equal((await service.fetch(request('/exchange',{padding:'x'.repeat(9000)}),env)).status,413);
+});
+test('provider redirects are rejected without following them',async()=>{
+  const original=global.fetch;let calls=0;
+  global.fetch=async(url,options)=>{calls++;assert.equal(options.redirect,'manual');return new Response(null,{status:302,headers:{Location:'https://untrusted.example/'}});};
+  try {
+    const result=await (await worker).fetch(request('/exchange'),env);
+    assert.equal(result.status,502);assert.equal(calls,1);
+  }finally{global.fetch=original;}
 });

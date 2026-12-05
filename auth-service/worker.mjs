@@ -32,7 +32,7 @@ export default {
     }
     try {
       const response=await fetch("https://github.com/login/oauth/access_token",{
-        method:"POST",headers:{Accept:"application/json","Content-Type":"application/json"},body:JSON.stringify(params),redirect:"error",signal:AbortSignal.timeout(20000)
+        method:"POST",headers:{Accept:"application/json","Content-Type":"application/x-www-form-urlencoded","User-Agent":"LeetSync-Firefox/0.2.0"},body:new URLSearchParams(params).toString(),redirect:"manual",signal:AbortSignal.timeout(20000)
       });
       if(!response.ok)return json({error:"provider_unavailable"},502);
       const data=await response.json();
