@@ -43,8 +43,8 @@
     return {waiting:true};
   }
   async function status() {
-    const {githubAuth,config,leetcodeConnection,setupState}=await browser.storage.local.get(["githubAuth","config","leetcodeConnection","setupState"]);
-    return {oauthReady:LeetSync.oauthReady(),github:githubAuth?{login:githubAuth.login}:config?{login:config.owner,legacy:true}:null,
+    const {githubAuth,githubAuthError,config,leetcodeConnection,setupState}=await browser.storage.local.get(["githubAuth","githubAuthError","config","leetcodeConnection","setupState"]);
+    return {oauthReady:LeetSync.oauthReady(),github:githubAuth?{login:githubAuth.login,needsReconnect:!!githubAuthError}:config?{login:config.owner,legacy:true}:null,
       leetcode:leetcodeConnection || null,setup:setupState || null,collection:config?{owner:config.owner,repo:config.repo,enabled:config.enabled,private:config.private,directory:config.directory,branch:config.branch,syncAttempts:config.syncAttempts}:null};
   }
   async function defaultCollection() {

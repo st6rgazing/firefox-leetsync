@@ -47,7 +47,7 @@ test('refresh is shared across simultaneous API requests',async()=>{
 });
 test('a revoked or expired refresh credential asks for reconnect',async()=>{
   const h=harness({githubAuth:{expiresAt:1,refreshExpiresAt:1,refreshToken:'expired'}});
-  await assert.rejects(h.api.githubAccess(),/reconnect/);
+  await assert.rejects(h.api.githubAccess(),/reconnect/);assert.equal(h.state.githubAuthError,true);
 });
 test('a missing publisher configuration is reported before opening GitHub',async()=>{
   const h=harness({}, {LEETSYNC_OAUTH:{clientId:'',serviceUrl:''}});

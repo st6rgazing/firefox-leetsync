@@ -69,6 +69,7 @@
     });
     if (response.status === 404 && options.allowMissing) return null;
     if (!response.ok) {
+      if(response.status===401 && config.authMethod === "oauth" && root.LeetSync.githubReconnectRequired)await root.LeetSync.githubReconnectRequired();
       const reasons = {
         401: config.authMethod === "oauth" ? "Your GitHub connection expired or was revoked. Reconnect GitHub in Connection settings." : "GitHub rejected the token. Check that it is valid and has not expired.",
         403: config.authMethod === "oauth" ? "GitHub denied this upload. Check repository access, organization approval, branch rules, or rate limits." : "GitHub denied access. Check Contents: read and write permission, organization approval, or rate limits.",

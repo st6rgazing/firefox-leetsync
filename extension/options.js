@@ -34,10 +34,10 @@ async function render() {
     if(![...$("repository").options].some(option=>option.value===key)){const option=el("option",key);option.value=key;$("repository").append(option);}
     $("repository").value=key;repositoryFields();loadedPreferences=true;
   }
-  $("github-state").textContent=github?`Connected as ${github.login}${github.legacy?" · existing token connection":""}`:"Sign in to save your solutions and progress.";
-  $("github-check").hidden=!github;$("publisher-note").hidden=connection.oauthReady || !!github;
-  $("connect-github").hidden=!!github && !github.legacy;
-  $("connect-github").textContent=github?"Switch to GitHub sign-in":"Connect GitHub";
+  $("github-state").textContent=github?.needsReconnect?`Reconnect ${github.login} to resume syncing.`:github?`Connected as ${github.login}${github.legacy?" · existing token connection":""}`:"Sign in to save your solutions and progress.";
+  $("github-check").hidden=!github || !!github.needsReconnect;$("publisher-note").hidden=connection.oauthReady || !!github;
+  $("connect-github").hidden=!!github && !github.legacy && !github.needsReconnect;
+  $("connect-github").textContent=github?.needsReconnect?"Reconnect GitHub":github?"Switch to GitHub sign-in":"Connect GitHub";
   $("connect-github").disabled=!connection.oauthReady;
   const signedIn=leetcode?.connected;
   $("leetcode-state").textContent=signedIn?`Connected as ${leetcode.username}`:"Sign in on LeetCode. This page will notice when you’re ready.";

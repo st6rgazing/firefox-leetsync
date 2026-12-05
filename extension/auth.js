@@ -31,7 +31,10 @@
       method: "POST", credentials: "omit", redirect: "error", signal: AbortSignal.timeout(25000),
       headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...payload, clientId })
     });
-    if (!response.ok) throw new Error(response.status === 400 ? "Your GitHub authorization expired or was revoked. Please reconnect GitHub." : "GitHub sign-in is temporarily unavailable. Please try again shortly.");
+    if (!response.ok) {
+      const error=new Error(response.status === 400 ? "Your GitHub authorization expired or was revoked. Please reconnect GitHub." : "GitHub sign-in is temporarily unavailable. Please try again shortly.");
+      error.reconnect=response.status===400;throw error;
+    }
     const data = await response.json();
     if (typeof data.access_token !== "string" || !data.access_token || data.token_type?.toLowerCase() !== "bearer") throw new Error("GitHub did not return a valid sign-in credential. Please reconnect.");
     if (path === "/exchange" && !String(data.scope || "").split(/[ ,]+/).includes("repo")) throw new Error("Repository access was not granted. Please reconnect and approve the GitHub request.");
@@ -64,19 +67,20 @@
       if(existing && pending.length && existing.authMethod !== "oauth") throw new Error("Finish queued uploads or disconnect the existing GitHub connection before signing in.");
       if(existing?.authMethod === "oauth" && existing.githubUserId && existing.githubUserId !== auth.userId) throw new Error("Sign back into the GitHub account connected to this collection, or disconnect it first.");
       if(startedAt !== generation) throw new Error("GitHub sign-in was cancelled.");
-      await browser.storage.local.set({githubAuth:auth});
+      await browser.storage.local.set({githubAuth:auth,githubAuthError:false});
       return {login:auth.login};
     })();
     try { return await signingIn; } finally { signingIn = null; }
   }
   async function access() {
-    const {githubAuth:auth}=await browser.storage.local.get("githubAuth");
+    const {githubAuth:auth,githubAuthError}=await browser.storage.local.get(["githubAuth","githubAuthError"]);
     if (!auth) throw new Error("Connect GitHub to start syncing.");
+    if(githubAuthError)throw new Error("Reconnect GitHub in Connection settings to resume automatic syncing.");
     if (!auth.expiresAt || auth.expiresAt > Date.now()+60000) return auth;
     if (refreshing) return refreshing;
     refreshing=(async()=>{
       const startedAt=generation;
-      if(!auth.refreshToken || (auth.refreshExpiresAt && auth.refreshExpiresAt <= Date.now())) throw new Error("Your GitHub connection has expired. Please reconnect.");
+      if(!auth.refreshToken || (auth.refreshExpiresAt && auth.refreshExpiresAt <= Date.now())) {const error=new Error("Your GitHub connection has expired. Please reconnect.");error.reconnect=true;throw error;}
       const data=await exchange("/refresh",{refreshToken:auth.refreshToken});
       const user=await LeetSync.github({token:data.access_token},"/user");
       if(user.id !== auth.userId) throw new Error("GitHub returned a different account. Please reconnect.");
@@ -85,7 +89,7 @@
       await browser.storage.local.set({githubAuth:updated});
       return updated;
     })();
-    try {return await refreshing;} finally {refreshing=null;}
+    try {return await refreshing;} catch(error) {if(error.reconnect)await browser.storage.local.set({githubAuthError:true});throw error;} finally {refreshing=null;}
   }
   async function connection(config) {
     if(config?.authMethod !== "oauth") return config;
@@ -93,6 +97,7 @@
     if(auth.userId !== config.githubUserId) throw new Error("Reconnect the GitHub account that owns this collection.");
     return {...config,token:auth.token};
   }
-  async function forget() {generation++;await browser.storage.local.remove("githubAuth");}
-  Object.assign(LeetSync,{oauthReady:ready,oauthProof:proof,oauthCallback:callback,githubSignIn:signIn,githubAccess:access,githubConnection:connection,githubForget:forget});
+  async function forget() {generation++;await browser.storage.local.remove(["githubAuth","githubAuthError"]);}
+  async function reconnectRequired(){await browser.storage.local.set({githubAuthError:true});}
+  Object.assign(LeetSync,{oauthReady:ready,oauthProof:proof,oauthCallback:callback,githubSignIn:signIn,githubAccess:access,githubConnection:connection,githubForget:forget,githubReconnectRequired:reconnectRequired});
 })();
