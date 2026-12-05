@@ -29,6 +29,14 @@ class PublisherTests(unittest.TestCase):
         for url in ['http://auth.example','https://user:password@auth.example','https://auth.example/path','https://auth.example/?secret=x']:
             with self.assertRaises(ValueError):module.configure(self.root,'publicclient123',url)
         self.assertNotIn('password',(self.root/'extension/oauth-config.js').read_text())
+    def test_copied_example_values_cannot_enable_sign_in(self):
+        with self.assertRaises(ValueError):module.configure(self.root,'YOUR_PUBLIC_CLIENT_ID','https://YOUR-SERVICE.workers.dev')
+        (self.root/'extension/oauth-config.js').write_text('globalThis.LEETSYNC_OAUTH=Object.freeze({"clientId":"publicclient123","serviceUrl":"https://YOUR-SERVICE.workers.dev/"});')
+        manifest=json.loads((self.root/'extension/manifest.json').read_text())
+        manifest['host_permissions'].append('https://YOUR-SERVICE.workers.dev/*')
+        (self.root/'extension/manifest.json').write_text(json.dumps(manifest))
+        result=subprocess.run(['python3',str(self.root/'scripts/package.py'),'--release'],capture_output=True,text=True)
+        self.assertNotEqual(result.returncode,0)
     def test_reconfiguration_replaces_the_old_service_permission(self):
         module.configure(self.root,'publicclient123','https://old.example')
         module.configure(self.root,'publicclient123','https://new.example')

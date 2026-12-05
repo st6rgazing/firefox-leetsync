@@ -4,6 +4,7 @@
   let signingIn = null, refreshing = null, generation = 0;
   function settings() {
     const value = publicConfig();
+    if(/YOUR[_-]|PLACEHOLDER|REPLACE[_-]/i.test(`${value.clientId} ${value.serviceUrl}`))throw new Error("GitHub sign-in still contains example publisher settings. Finish the one-time app registration first.");
     if (!/^[A-Za-z0-9_]{8,100}$/.test(value.clientId || "")) throw new Error("GitHub sign-in is not enabled in this build yet. The publisher needs to finish the one-time app registration.");
     const service = new URL(value.serviceUrl);
     if (service.protocol !== "https:" || service.username || service.password || service.search || service.hash || service.pathname !== "/") throw new Error("The GitHub sign-in service is not configured correctly.");

@@ -13,7 +13,8 @@ manifest=json.loads((SOURCE / 'manifest.json').read_text())
 version=manifest['version']
 match=re.search(r'Object\.freeze\((\{.*?\})\)',(SOURCE/'oauth-config.js').read_text(),re.S)
 oauth=json.loads(match.group(1)) if match else {}
-configured=bool(oauth.get('clientId') and oauth.get('serviceUrl','').startswith('https://') and oauth['serviceUrl'].rstrip('/')+'/*' in manifest['host_permissions'])
+placeholders=bool(re.search(r'YOUR[_-]|PLACEHOLDER|REPLACE[_-]',str(oauth.get('clientId',''))+' '+str(oauth.get('serviceUrl','')),re.I))
+configured=bool(not placeholders and oauth.get('clientId') and oauth.get('serviceUrl','').startswith('https://') and oauth['serviceUrl'].rstrip('/')+'/*' in manifest['host_permissions'])
 if args.release and not configured:
     raise SystemExit('GitHub sign-in is not configured. Complete docs/publisher-setup.md before creating a release.')
 suffix='' if configured else '-development'

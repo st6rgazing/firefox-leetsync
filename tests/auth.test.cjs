@@ -53,6 +53,10 @@ test('a missing publisher configuration is reported before opening GitHub',async
   const h=harness({}, {LEETSYNC_OAUTH:{clientId:'',serviceUrl:''}});
   assert.equal(h.api.oauthReady(),false);await assert.rejects(h.api.githubSignIn(),/publisher/);assert.equal(h.calls.length,0);
 });
+test('copied example publisher values never enable the GitHub button',()=>{
+  const h=harness({}, {LEETSYNC_OAUTH:{clientId:'YOUR_PUBLIC_CLIENT_ID',serviceUrl:'https://YOUR-SERVICE.workers.dev/'}});
+  assert.equal(h.api.oauthReady(),false);
+});
 test('signing into a different GitHub account cannot redirect an existing collection',async()=>{
   const h=harness({config:{authMethod:'oauth',githubUserId:99},githubAuth:{userId:99}});
   await assert.rejects(h.api.githubSignIn(),/connected to this collection/);assert.equal(h.state.githubAuth.userId,99);

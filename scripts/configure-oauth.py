@@ -6,6 +6,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 ROOT=Path(__file__).resolve().parents[1]
 def configure(root,client_id,service_url):
+    if re.search(r'YOUR[_-]|PLACEHOLDER|REPLACE[_-]',client_id+' '+service_url,re.I):
+        raise ValueError('Replace the example Client ID and service URL with the real values from GitHub and Cloudflare.')
     if not re.fullmatch(r'[A-Za-z0-9_]{8,100}',client_id):
         raise ValueError('Enter the public GitHub OAuth Client ID, not a client secret or access token.')
     url=urlsplit(service_url)
