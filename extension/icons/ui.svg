@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+<symbol id="refresh" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5M5.5 8a7 7 0 0 1 11.6-3L20 8M4 16l2.9 3A7 7 0 0 0 18.5 16"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+<symbol id="back" viewBox="0 0 24 24"><path d="M20 12H4m6-6-6 6 6 6"/></symbol>
+<symbol id="external" viewBox="0 0 24 24"><path d="M7 17 18 6M7 6h11v11"/></symbol>
+<symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol>
+<symbol id="folder" viewBox="0 0 24 24"><path d="M3 7V4h7l3 3h8v13H3z"/></symbol>
+<symbol id="notebook" viewBox="0 0 24 24"><path d="M5 3h14v18H5zM9 3v18M12 8h4m-4 4h4M3 7h4m-4 5h4m-4 5h4"/></symbol>
+<symbol id="settings" viewBox="0 0 24 24"><path d="m10 3-.6 3-2 .9L4.8 6l-2 3.5 2.3 2.1v1L2.8 15l2 3.5 2.6-.9 2 .9.6 2.5h4l.6-2.5 2-.9 2.6.9 2-3.5-2.3-2.4v-1L21.2 9l-2-3-2.6.9-2-.9L14 3z"/><circle cx="12" cy="12" r="3"/></symbol>
+</svg>
