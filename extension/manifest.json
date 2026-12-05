@@ -1,11 +1,11 @@
 {
   "manifest_version": 3,
   "name": "LeetSync",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Track LeetCode attempts, progress, and stats. Sync your code to GitHub.",
-  "permissions": ["storage", "alarms", "webRequest"],
+  "permissions": ["storage", "alarms", "webRequest", "identity"],
   "host_permissions": ["https://api.github.com/*", "https://leetcode.com/*"],
-  "background": { "scripts": ["core.js", "collection.js", "background.js"] },
+  "background": { "scripts": ["core.js", "oauth-config.js", "auth.js", "setup.js", "collection.js", "background.js"] },
   "action": {
     "default_title": "LeetSync",
     "default_popup": "popup.html",
