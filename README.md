@@ -77,7 +77,7 @@ python3 scripts/preview.py
 
 The preview is at `http://127.0.0.1:4174/extension/dashboard.html`. It uses clearly labelled sample records and makes no live account requests. Add `?empty` for first-use states or `?error` for a queued-upload error. Open `/mobile` for narrow-screen previews. Preview adapters are outside `extension/` and are excluded from the package.
 
-`npm run lint` uses Mozilla's `web-ext` validator through npm. Without publisher configuration, `npm run build` creates `dist/leetsync-firefox-0.2.0-development.zip` and clearly reports sign-in as unavailable. After configuration, `python3 scripts/package.py --release` creates `dist/leetsync-firefox-0.2.0.zip`. The archive contains only extension files and bundled fonts; it excludes sample records, tests, server code, secrets, and preview tooling.
+`npm run lint` uses Mozilla's `web-ext` validator through npm. Without publisher configuration, `npm run build` creates `dist/leetsync-firefox-0.2.1-development.zip` and clearly reports sign-in as unavailable. After configuration, `python3 scripts/package.py --release` creates `dist/leetsync-firefox-0.2.1.zip`. The archive contains only extension files and bundled fonts; it excludes sample records, tests, server code, secrets, and preview tooling.
 
 The automated tests cover submission validation, Unicode source, deduplication, account isolation, queue recovery, historical backfill, calendar boundaries, README preservation, and atomic GitHub publication. Authenticated end-to-end syncing still needs verification with your LeetCode account and a test repository.
 

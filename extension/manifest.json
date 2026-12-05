@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "LeetSync",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Track LeetCode attempts, progress, and stats. Sync your code to GitHub.",
   "permissions": ["storage", "alarms", "webRequest", "identity"],
   "host_permissions": ["https://api.github.com/*", "https://leetcode.com/*", "https://leetsync-auth.mis9424-a51.workers.dev/*"],
@@ -21,7 +21,7 @@
   "browser_specific_settings": {
     "gecko_android": { "strict_min_version": "142.0" },
     "gecko": {
-      "id": "leetsync@mariam.local",
+      "id": "firefox-leetsync@st6rgazing",
       "strict_min_version": "140.0",
       "data_collection_permissions": {
         "required": ["authenticationInfo", "websiteContent", "websiteActivity"]
