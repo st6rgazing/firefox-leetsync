@@ -18,7 +18,7 @@ test('a new private collection is initialized without asking for a token or bran
   const h=setup();const result=await h.api.prepareCollection({mode:'create'});
   assert.equal(result.config.authMethod,'oauth');assert.equal(result.config.repo,'leetcode-solutions');assert.equal(result.config.githubUserId,42);assert.equal(result.config.token,'');
   const body=JSON.parse(h.calls.find(c=>c.options?.method==='POST').options.body);
-  assert.equal(body.private,true);assert.equal(body.auto_init,true);assert.equal(result.config.branch,'main');
+  assert.equal(body.private,true);assert.equal(body.auto_init,true);assert.equal(result.config.branch,'main');assert.equal(result.config.private,true);
 });
 test('creating an existing repository never overwrites or silently reuses it',async()=>{
   const h=setup({name:'leetcode-solutions'});

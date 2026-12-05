@@ -23,7 +23,7 @@
     if(repo.archived || repo.permissions?.push===false)throw new Error("Choose an active repository you can write to.");
     const verified=await LeetSync.verify(config);
     if(old && pending.length && old.branch!==verified.branch)throw new Error("Let queued uploads finish before changing the collection branch.");
-    return {config:verified,url:`https://github.com/${verified.owner}/${verified.repo}`};
+    return {config:{...verified,private:repo.private===true},url:`https://github.com/${verified.owner}/${verified.repo}`};
   }
   async function connectLeetCode(interactive = true) {
     const tabs=await browser.tabs.query({url:"https://leetcode.com/*"});
@@ -45,7 +45,7 @@
   async function status() {
     const {githubAuth,config,leetcodeConnection,setupState}=await browser.storage.local.get(["githubAuth","config","leetcodeConnection","setupState"]);
     return {oauthReady:LeetSync.oauthReady(),github:githubAuth?{login:githubAuth.login}:config?{login:config.owner,legacy:true}:null,
-      leetcode:leetcodeConnection || null,setup:setupState || null,collection:config?{owner:config.owner,repo:config.repo,enabled:config.enabled}:null};
+      leetcode:leetcodeConnection || null,setup:setupState || null,collection:config?{owner:config.owner,repo:config.repo,enabled:config.enabled,private:config.private,directory:config.directory,branch:config.branch,syncAttempts:config.syncAttempts}:null};
   }
   async function defaultCollection() {
     const auth=await LeetSync.githubAccess();
