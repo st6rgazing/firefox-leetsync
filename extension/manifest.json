@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "LeetSync",
+  "version": "0.1.0",
+  "description": "Track LeetCode attempts, progress, and stats. Sync your code to GitHub.",
+  "permissions": ["storage", "alarms", "webRequest"],
+  "host_permissions": ["https://api.github.com/*", "https://leetcode.com/*"],
+  "background": { "scripts": ["core.js", "collection.js", "background.js"] },
+  "action": {
+    "default_title": "LeetSync",
+    "default_popup": "popup.html",
+    "default_icon": "icons/icon.svg"
+  },
+  "icons": { "48": "icons/icon.svg", "96": "icons/icon.svg" },
+  "options_ui": { "page": "options.html", "open_in_tab": true },
+  "content_scripts": [{
+    "matches": ["https://leetcode.com/*"],
+    "js": ["content.js"],
+    "run_at": "document_idle"
+  }],
+  "browser_specific_settings": {
+    "gecko_android": { "strict_min_version": "142.0" },
+    "gecko": {
+      "id": "leetsync@mariam.local",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": ["authenticationInfo", "websiteContent", "websiteActivity"]
+      }
+    }
+  }
+}
