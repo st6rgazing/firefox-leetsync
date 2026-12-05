@@ -1,11 +1,24 @@
 """Create an unsigned, reproducible Firefox add-on archive."""
+import argparse
 import json
+import re
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'extension'
-version = json.loads((SOURCE / 'manifest.json').read_text())['version']
-output = ROOT / 'dist' / f'leetsync-firefox-{version}.zip'
+parser=argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--release',action='store_true',help='Require configured GitHub browser sign-in')
+args=parser.parse_args()
+manifest=json.loads((SOURCE / 'manifest.json').read_text())
+version=manifest['version']
+match=re.search(r'Object\.freeze\((\{.*?\})\)',(SOURCE/'oauth-config.js').read_text(),re.S)
+oauth=json.loads(match.group(1)) if match else {}
+configured=bool(oauth.get('clientId') and oauth.get('serviceUrl','').startswith('https://') and oauth['serviceUrl'].rstrip('/')+'/*' in manifest['host_permissions'])
+if args.release and not configured:
+    raise SystemExit('GitHub sign-in is not configured. Complete docs/publisher-setup.md before creating a release.')
+suffix='' if configured else '-development'
+if not configured:print('Development build: GitHub sign-in needs the one-time publisher setup. Existing advanced token connections still work.')
+output = ROOT / 'dist' / f'leetsync-firefox-{version}{suffix}.zip'
 output.parent.mkdir(exist_ok=True)
 with ZipFile(output, 'w', ZIP_DEFLATED) as archive:
     for path in sorted(SOURCE.rglob('*')):

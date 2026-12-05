@@ -7,3 +7,5 @@ web-ext-artifacts/
 .dev.vars
 .dev.vars.*
 .wrangler/
+__pycache__/
+*.pyc
