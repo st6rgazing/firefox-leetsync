@@ -8,11 +8,14 @@ async function render() {
   $("attempts").textContent = stats.total;
   $("connection").textContent = config ? config.enabled ? `${config.owner}/${config.repo}` : "GitHub sync paused" : "Tracking locally · Connect GitHub in settings";
   $("toggle").hidden = !config;
+  $("connect-accounts").hidden=!!config;
+  $("sync-current").hidden=!config;
   $("toggle").textContent = config?.enabled ? "Pause sync" : "Resume sync";
   $("queue").textContent = pending.length ? `${pending.length} queued` : "";
   $("recent").replaceChildren(...(attempts.length ? attempts.slice(0,3).map(a => recentRow(a)) : [emptyActivity()]));
 }
 $("settings").onclick = () => browser.runtime.openOptionsPage();
+$("connect-accounts").onclick = () => browser.runtime.openOptionsPage();
 $("dashboard").onclick = () => browser.tabs.create({ url: browser.runtime.getURL("dashboard.html") });
 $("toggle").onclick = () => action($("toggle"), async () => { await send({ type: "TOGGLE" }); await render(); });
 $("sync-current").onclick = () => action($("sync-current"), async () => {
