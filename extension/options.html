@@ -15,6 +15,7 @@
 <details class="advanced-options"><summary>Collection preferences</summary><label>Folder<input id="directory" value="LeetSync" required></label><label>Branch <span class="field-note">(optional)</span><input id="branch" placeholder="Repository default"></label></details>
 <button class="primary" type="submit" id="save">Start automatic syncing<svg class="icon"><use href="icons/ui.svg#arrow"/></svg></button></fieldset></form></details>
 <p id="ready-note" class="help">Connect your accounts. We’ll take care of the collection.</p></section>
+<p id="host-access" class="notice" hidden>Firefox is blocking LeetSync from LeetCode and GitHub, so nothing can sync. <button id="grant-access" class="primary small" type="button">Allow access</button></p>
 <p id="message" role="status" aria-live="polite" class="message"></p>
 <p class="notice">New submissions sync automatically while you use LeetCode. Import earlier submissions from your practice overview whenever you’re ready.</p>
 <details class="advanced-options legacy-options"><summary>Advanced: use a personal access token</summary><p class="help">Optional fallback for an existing setup or a development build.</p><form id="legacy-form"><label>Repository URL<input id="legacy-repo" placeholder="https://github.com/you/leetcode" required></label><label>Access token<input id="legacy-token" type="password" autocomplete="off" spellcheck="false" placeholder="Leave blank to keep the saved token"></label><button id="legacy-save" class="secondary" type="submit">Save advanced connection</button></form></details>

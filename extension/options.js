@@ -24,6 +24,7 @@ async function loadRepositories(reset=false) {
   finally{loadingRepositories=false;}
 }
 async function render() {
+  $("host-access").hidden=await hasHosts();
   connection=await send({type:"CONNECTION_STATUS"});
   const github=connection.github,leetcode=connection.leetcode;
   if(connection.collection && !loadedPreferences) {
@@ -56,11 +57,17 @@ async function render() {
   $("repository-preview").textContent=`${github?.login || "you"} / ${connection.collection?.repo || "leetcode-solutions"}`;
   if(github && !github.legacy && !repositoriesLoaded && !loadingRepositories)void loadRepositories();
 }
+$("grant-access").onclick=()=>action($("grant-access"),async()=>{
+  await requestHosts();
+  notice("Access allowed. Reload any open LeetCode tabs so LeetSync can connect.");await render();
+});
 $("connect-github").onclick=()=>action($("connect-github"),async()=>{
+  await requestHosts();
   notice("Waiting for GitHub authorization…");await send({type:"GITHUB_LOGIN"});
   repositoriesLoaded=false;await render();notice(connection.collection?"Your accounts are connected and automatic syncing is on.":"GitHub connected. Sign in to LeetCode and setup will finish automatically.");
 });
 $("connect-leetcode").onclick=()=>action($("connect-leetcode"),async()=>{
+  await requestHosts();
   const result=await send({type:"CONNECT_LEETCODE"});
   notice(result.connected?"LeetCode connected.":"Finish signing in on LeetCode, then return here. Your account will connect automatically.");await render();
 });

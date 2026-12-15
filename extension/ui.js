@@ -15,6 +15,13 @@ async function send(message) {
   if (!result?.ok) throw new Error(result?.error || "The extension could not complete this request.");
   return result;
 }
+// Firefox MV3 host permissions are optional: without them the content script and API calls are blocked silently.
+const HOSTS = { origins: browser.runtime.getManifest().host_permissions };
+const hasHosts = () => browser.permissions.contains(HOSTS);
+// Call first in a click handler: Firefox only shows the prompt during a user gesture.
+async function requestHosts() {
+  if (!await browser.permissions.request(HOSTS)) throw new Error("LeetSync needs access to LeetCode and GitHub to sync. Choose Allow access and approve Firefox’s prompt.");
+}
 async function leetcode(message, current = false) {
   const tabs = await browser.tabs.query(current ? { active: true, currentWindow: true } : { url: "https://leetcode.com/*" });
   const tab = tabs.find(t => t.url?.startsWith("https://leetcode.com/"));

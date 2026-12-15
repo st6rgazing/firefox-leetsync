@@ -8,7 +8,9 @@ async function render() {
   $("attempts").textContent = stats.total;
   $("connection").textContent = config ? config.enabled ? `${config.owner}/${config.repo}` : "GitHub sync paused" : "Tracking locally · Connect GitHub in settings";
   $("toggle").hidden = !config;
-  $("connect-accounts").hidden=!!config;
+  const allowed = await hasHosts();
+  if (!allowed) $("connection").textContent = "Access to LeetCode is off · Allow it in settings";
+  $("connect-accounts").hidden=!!config && allowed;
   $("sync-current").hidden=!config;
   $("toggle").textContent = config?.enabled ? "Pause sync" : "Resume sync";
   $("queue").textContent = pending.length ? `${pending.length} queued` : "";
