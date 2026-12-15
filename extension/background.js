@@ -95,7 +95,8 @@ async function record(raw) {
   return { tracked: true };
 }
 async function handle(message, sender) {
-  const internal = !sender.tab && sender.id === browser.runtime.id && sender.url?.startsWith(browser.runtime.getURL(""));
+  // Settings and dashboard open in tabs, so trust is the extension's own origin, not the absence of a tab.
+  const internal = sender.id === browser.runtime.id && sender.url?.startsWith(browser.runtime.getURL(""));
   const leetcode = sender.tab && sender.id === browser.runtime.id && sender.url?.startsWith("https://leetcode.com/");
   if (message?.type === "SYNC_SUBMISSION") {
     if (!leetcode) throw new Error("Untrusted submission source.");

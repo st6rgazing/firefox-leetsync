@@ -120,6 +120,11 @@ test('untrusted senders and mixing LeetCode accounts are rejected',async()=>{
   const b=background({trackedUsername:'bob'});assert.equal((await b.record(item())).ok,false);
   const attack=await b.send({type:'DISCONNECT'},{id:'unit@test',tab:{id:1},url:'https://leetcode.com/'});assert.equal(attack.ok,false);
 });
+test('extension pages opened in a tab (settings, dashboard) are trusted',async()=>{
+  const b=background();
+  const result=await b.send({type:'DISCONNECT'},{id:'unit@test',tab:{id:7},url:'moz-extension://unit/options.html'});
+  assert.equal(result.ok,true,result.error);
+});
 
 test('progress refreshes automatically even when unsuccessful source uploads are off',async()=>{
   let publications=0;const b=background({config},async(c,item)=>{assert.equal(item,null);publications++;return {path:'README.md'};});
