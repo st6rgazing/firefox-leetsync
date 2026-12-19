@@ -1,6 +1,6 @@
 {
   "name": "leetsync-firefox",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "private": true,
   "description": "Sync accepted LeetCode submissions to GitHub from Firefox.",
   "scripts": {

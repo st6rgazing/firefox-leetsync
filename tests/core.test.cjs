@@ -60,6 +60,13 @@ test('statistics SVG escapes labels and includes 84 calendar cells',()=>{
   assert.ok(!svg.includes('<script>'));assert.ok(svg.includes('&lt;script&gt;'));
   assert.equal((svg.match(/<title>/g)||[]).length,84);
 });
+test('generated README has an empty state and themed graphics without empty tables',()=>{
+  const empty=core.summary([],{username:'alice',counts:[{difficulty:'All',count:0}]},'LeetSync',null,true);
+  assert.ok(empty.includes('No solutions yet'));assert.ok(!empty.includes('| Problem |'));assert.ok(!empty.includes('### Topics'));
+  assert.ok(empty.includes('progress-dark.svg'));assert.ok(empty.includes('alt="Problems solved: 0,'));
+  const now=new Date(2026,11,5);
+  assert.notEqual(core.progressSvg([item()],null,now,true,'dark'),core.progressSvg([item()],null,now,true));
+});
 test('solution index links code only when it exists at this destination',()=>{
   const destination='alice/practice/main/LeetSync';
   assert.ok(core.summary([item()],null,'LeetSync',destination).includes('Not uploaded'));
@@ -85,7 +92,7 @@ test('GitHub publisher commits source, README, metadata and chart atomically',as
   try {
     await core.publish(config,item(),[item()],null);
     const tree=JSON.parse(calls.find(c=>c.url.endsWith('/git/trees')).options.body);
-    assert.equal(tree.base_tree,'base');assert.equal(tree.tree.length,5);
+    assert.equal(tree.base_tree,'base');assert.equal(tree.tree.length,6);
     assert.ok(tree.tree.find(f=>f.path==='README.md').content.startsWith('My own introduction.'));
     assert.ok(tree.tree.some(f=>f.path.endsWith('123.python3.py')));
     const commits=calls.filter(c=>c.url.endsWith('/git/commits'));assert.equal(commits.length,1);

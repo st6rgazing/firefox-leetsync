@@ -10,23 +10,34 @@
     for (const a of solved.values()) for (const t of new Set(a.topics || [])) topics[t] = (topics[t] || 0) + 1;
     return Object.entries(topics).sort((a,b) => b[1]-a[1]);
   }
+  const marks = { Easy: "🟢 Easy", Medium: "🟡 Medium", Hard: "🔴 Hard" };
+  const count = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  function headline(attempts, profile, acceptedOnly, now = new Date()) {
+    const s = LeetSync.stats(attempts, now);
+    return [["Problems solved", profile?.counts.find(c => c.difficulty === "All")?.count ?? s.solved],
+      [acceptedOnly ? "Accepted submissions" : "Submissions", s.total],
+      acceptedOnly ? ["Topics practiced", topicCounts(attempts).length] : ["Acceptance rate", `${s.acceptance}%`],
+      ["Day streak", s.streak]];
+  }
   function summary(attempts, profile, prefix, destination, acceptedOnly = false) {
-    const s = LeetSync.stats(attempts), totals = profile?.counts.find(c => c.difficulty === "All");
-    const topics = topicCounts(attempts);
-    const solved = [...new Map([...attempts].sort((a,b)=>a.timestamp-b.timestamp).filter(a => a.statusCode === 10).map(a => [a.slug,a])).values()];
-    const lines = [start, "## My LeetCode journey", "", acceptedOnly ? "> Accepted solutions, collected as you learn." : "> Every attempt counts. Every pattern learned is progress.", "",
-      `![LeetCode progress dashboard](${encodePath(prefix)}/assets/progress.svg)`, "",
-      acceptedOnly ? "| Lifetime solved | Accepted submissions | Library solved | Accepted-day streak | Topics practiced |" : "| Lifetime solved | Library attempts | Library acceptance | Current streak | Topics practiced |", "| :---: | :---: | :---: | :---: | :---: |",
-      `| **${totals?.count ?? s.solved}** | **${s.total}** | **${acceptedOnly ? s.solved : `${s.acceptance}%`}** | **${s.streak} days** | **${topics.length}** |`, "",
-      "### Range & depth", "", "| Topic | Solved problems |", "| :--- | ---: |",
-      ...topics.slice(0,30).map(([t,n]) => `| ${md(t)} | ${n} |`),
-      ...(topics.length ? [] : ["| Topic coverage will appear as submissions are captured or imported. | — |"]), "",
-      "### Languages", "", Object.entries(s.languages).sort((a,b)=>b[1]-a[1]).map(([name,n]) => `**${md(name)}** · ${n} attempts`).join(" &nbsp; / &nbsp; ") || "Your language mix will appear here.", "",
-      "### Solution index", "", "| Problem | Difficulty | Language | Accepted attempts | Saved code |", "| :--- | :--- | :--- | ---: | :--- |",
-      ...solved.sort((a,b)=>a.title.localeCompare(b.title)).map(a => `| [${md(a.title)}](https://leetcode.com/problems/${a.slug}/) | ${md(a.difficulty)} | ${[...new Set(attempts.filter(x=>x.slug===a.slug&&x.statusCode===10).map(x=>x.language))].map(md).join(", ")} | ${attempts.filter(x=>x.slug===a.slug&&x.statusCode===10).length} | ${destination && attempts.some(x=>x.slug===a.slug&&x.statusCode===10&&x.uploadedTo===destination) ? `[Browse](${encodePath(`${prefix}/${a.slug}`)})` : "Not uploaded"} |`), "",
-      acceptedOnly ? "*GitHub statistics include accepted submissions only. Unsuccessful attempts remain in the local library.*" : `*Library statistics cover ${s.total} captured or imported submissions. ${profile ? `Lifetime totals: @${md(profile.username)}, refreshed ${new Date(profile.at).toISOString().slice(0,10)}.` : "Connect your LeetCode profile for lifetime totals."} Topic coverage reflects available problem metadata. Streaks use the publisher’s local calendar.*`, "",
-      `Full submission metadata: [progress.json](${encodePath(prefix)}/progress.json). Source files are saved from captured submissions and optional historical-code imports.`, "", end];
-    return lines.join("\n");
+    const s = LeetSync.stats(attempts), topics = topicCounts(attempts), assets = `${encodePath(prefix)}/assets`;
+    const solved = new Map();
+    for (const a of [...attempts].sort((a,b) => b.timestamp-a.timestamp)) if (a.statusCode === 10) solved.set(a.slug, [...(solved.get(a.slug) || []), a]);
+    const alt = headline(attempts, profile, acceptedOnly).map(([label,value]) => `${label}: ${value}`).join(", ");
+    const chips = entries => entries.map(([name,n]) => `**${md(name)}** ${n}`).join(" · ");
+    const row = ([slug, accepted]) => {
+      const a = accepted[0], saved = destination && accepted.some(x => x.uploadedTo === destination);
+      return `| [${md(a.title)}](https://leetcode.com/problems/${slug}/) | ${marks[a.difficulty] || "—"} | ${[...new Set(accepted.map(x => x.language))].map(md).join(", ")} | ${LeetSync.dayKey(new Date(a.timestamp*1000))} | ${saved ? `[Browse](${encodePath(`${prefix}/${slug}`)})` : "Not uploaded"} |`;
+    };
+    return [start, "## LeetCode progress", "",
+      "<picture>", `  <source media="(prefers-color-scheme: dark)" srcset="${assets}/progress-dark.svg">`,
+      `  <img src="${assets}/progress.svg" width="100%" alt="${xml(alt)}">`, "</picture>", "",
+      "### Solutions", "",
+      ...(solved.size ? ["| Problem | Difficulty | Language | Last solved | Code |", "| :--- | :--- | :--- | :--- | :--- |", ...[...solved].map(row)]
+        : ["No solutions yet. Solve a problem on LeetCode and it will appear here."]), "",
+      ...(topics.length ? ["### Topics", "", chips(topics.slice(0,30)), ""] : []),
+      ...(s.total ? ["### Languages", "", `${chips(Object.entries(s.languages).sort((a,b) => b[1]-a[1]))} (${acceptedOnly ? "accepted submissions" : "submissions"})`, ""] : []),
+      `<sub>${acceptedOnly ? "Accepted submissions only." : `Based on ${count(s.total, "recorded submission")}.`} Updated by <a href="https://github.com/st6rgazing/firefox-leetsync">LeetSync</a> · <a href="${encodePath(prefix)}/progress.json">raw data</a></sub>`, "", end].join("\n");
   }
   function mergeReadme(existing, block) {
     const a = existing.indexOf(start), b = existing.indexOf(end);
@@ -34,43 +45,40 @@
     if (a >= 0) return existing.slice(0,a) + block + existing.slice(b+end.length);
     return existing.trimEnd() + (existing.trim() ? "\n\n" : "") + block + "\n";
   }
-  function progressSvg(attempts, profile, now = new Date(), acceptedOnly = false) {
-    const s = LeetSync.stats(attempts, now), topics = topicCounts(attempts).slice(0,6);
-    const total = profile?.counts.find(c=>c.difficulty==="All")?.count ?? s.solved;
-    const difficulty = profile ? Object.fromEntries(profile.counts.map(c=>[c.difficulty,c.count])) : s.difficulty;
-    const text = (x,y,value,size=14,fill="#6b756c",family="Arial, sans-serif") => `<text x="${x}" y="${y}" font-family="${family}" font-size="${size}" fill="${fill}">${xml(value)}</text>`;
-    let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="650" viewBox="0 0 1000 650" role="img" aria-label="LeetCode practice statistics"><rect width="1000" height="650" rx="5" fill="#f5f3ec"/>`;
-    svg += text(36,36,"LEETSYNC / PERSONAL PRACTICE RECORD",10) + text(36,83,"Practice, in perspective.",36,"#25382f","Georgia, serif");
-    svg += text(36,109,profile ? `@${profile.username} · LeetCode / GitHub` : "LeetCode / GitHub",12);
-    const cards = [["PROBLEMS SOLVED",total],[acceptedOnly?"ACCEPTED SUBMISSIONS":"LIBRARY ATTEMPTS",s.total],[acceptedOnly?"LIBRARY SOLVED":"ACCEPTANCE",acceptedOnly?s.solved:`${s.acceptance}%`],[acceptedOnly?"ACCEPTED-DAY STREAK":"DAY STREAK",s.streak]];
-    svg += '<path d="M36 132h928M36 242h928" stroke="#d1d8c9"/>';
-    cards.forEach(([label,value],i)=>{
-      const x=36+i*238;
-      if(i) svg += `<path d="M${x-18} 154v66" stroke="#d1d8c9"/>`;
-      svg += text(x,158,label,9)+text(x,212,value,39,i?"#25382f":"#285b46","monospace");
-    });
-    svg += text(36,280,"01 / PRACTICE RHYTHM",10,"#25382f");
-    svg += '<rect x="36" y="296" width="357" height="179" rx="2" fill="#e7eadf"/>';
+  const themes = {
+    light: { bg:"#f6f5ef", line:"#d5dbcd", ink:"#22352b", muted:"#5d695f", track:"#e0e5d8", levels:["#e0e5d8","#b4caaa","#82a67a","#527d55","#285b46"], difficulty:["#34795a","#a87a24","#b2543c"] },
+    dark: { bg:"#151d19", line:"#2d3a33", ink:"#e8eee6", muted:"#9eaea2", track:"#27332c", levels:["#27332c","#2f5642","#3f7d5c","#5ea67c","#93d3a7"], difficulty:["#67b889","#d9ab55","#e0816a"] }
+  };
+  function progressSvg(attempts, profile, now = new Date(), acceptedOnly = false, theme = "light") {
+    const c = themes[theme], s = LeetSync.stats(attempts, now), topics = topicCounts(attempts).slice(0,6);
+    const difficulty = profile ? Object.fromEntries(profile.counts.map(x => [x.difficulty,x.count])) : s.difficulty;
+    const cards = headline(attempts, profile, acceptedOnly, now), height = topics.length ? 640 : 520;
+    const text = (x,y,value,size=15,fill=c.muted,extra="") => `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" ${extra}>${xml(value)}</text>`;
+    const right = 'text-anchor="end"', bold = 'font-weight="600"', rule = y => `<path d="M40 ${y}h920" stroke="${c.line}"/>`;
+    let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="${height}" viewBox="0 0 1000 ${height}" role="img" aria-label="LeetCode practice statistics" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"><rect width="1000" height="${height}" rx="12" fill="${c.bg}"/>`;
+    svg += text(40,56,profile ? `@${profile.username}` : "LeetCode practice",24,c.ink,bold) + text(960,56,`Updated ${LeetSync.dayKey(now)}`,15,c.muted,right) + rule(82);
+    cards.forEach(([label,value],i) => { svg += text(40+i*236,146,value,44,i ? c.ink : c.difficulty[0],bold) + text(40+i*236,174,label,16); });
+    svg += rule(204) + text(40,242,"Last 12 weeks",17,c.ink,bold) + text(162,242,acceptedOnly ? "accepted submissions only" : "all submissions",15);
     const cursor = new Date(now); cursor.setDate(cursor.getDate()-83);
-    for(let i=0;i<84;i++) {
-      const count=s.days[LeetSync.dayKey(cursor)]||0;
-      const color=["#d0d9c8","#adc3a2","#81a077","#567e54","#285b46"][Math.min(count,4)];
-      svg += `<rect x="${50+Math.floor(i/7)*27}" y="${310+(i%7)*22}" width="21" height="16" rx="1" fill="${color}"><title>${LeetSync.dayKey(cursor)}: ${count} attempts</title></rect>`;
+    for (let i=0;i<84;i++) {
+      const n = s.days[LeetSync.dayKey(cursor)] || 0;
+      svg += `<rect x="${40+Math.floor(i/7)*31}" y="${262+(i%7)*31}" width="26" height="26" rx="5" fill="${c.levels[Math.min(n,4)]}"><title>${LeetSync.dayKey(cursor)}: ${count(n, acceptedOnly ? "accepted submission" : "submission")}</title></rect>`;
       cursor.setDate(cursor.getDate()+1);
     }
-    svg += text(36,494,acceptedOnly ? "Last 12 weeks · accepted submissions only" : "Last 12 weeks · every submitted attempt counts",10);
-    svg += text(450,280,"SOLVED BY DIFFICULTY",10,"#25382f");
-    ["Easy","Medium","Hard"].forEach((d,i)=>{
-      const n=difficulty[d]||0, y=319+i*58;
-      svg += text(450,y,d,13)+text(920,y,n,13,"#25382f","monospace")+`<rect x="450" y="${y+13}" width="490" height="4" fill="#dce1d3"/><rect x="450" y="${y+13}" width="${Math.min(490,490*n/Math.max(total,1))}" height="4" fill="${["#285b46","#ad8a48","#ad644c"][i]}"/>`;
+    svg += text(490,242,"Solved by difficulty",17,c.ink,bold);
+    const most = Math.max(1, ...["Easy","Medium","Hard"].map(d => difficulty[d] || 0));
+    ["Easy","Medium","Hard"].forEach((d,i) => {
+      const n = difficulty[d] || 0, y = 288+i*68;
+      svg += text(490,y,d,17) + text(960,y,n,20,c.ink,`${right} ${bold}`) + `<rect x="490" y="${y+14}" width="470" height="10" rx="5" fill="${c.track}"/>`;
+      if (n) svg += `<rect x="490" y="${y+14}" width="${Math.max(10,470*n/most)}" height="10" rx="5" fill="${c.difficulty[i]}"/>`;
     });
-    svg += '<path d="M36 520h928" stroke="#d1d8c9"/>' + text(36,548,"02 / TOPIC RANGE",10,"#25382f");
-    topics.forEach(([name,n],i)=>{
-      const x=36+(i%3)*315,y=575+Math.floor(i/3)*27;
-      svg += text(x,y,name.length>30?name.slice(0,27)+"…":name,12,"#3a5040")+text(x+270,y,n,12,"#285b46","monospace");
-    });
-    if(!topics.length) svg+=text(36,580,"Import or capture your submissions to build a topic map.",13);
-    svg += text(36,631,`Updated ${now.toISOString().slice(0,10)} · Lifetime totals from LeetCode; activity from the submission library.`,10);
+    if (topics.length) {
+      svg += rule(508) + text(40,546,"Top topics",17,c.ink,bold);
+      topics.forEach(([name,n],i) => {
+        const x = 40+(i%3)*320, y = 580+Math.floor(i/3)*30;
+        svg += text(x,y,name.length>26 ? name.slice(0,25)+"…" : name,16) + text(x+280,y,n,16,c.ink,`${right} ${bold}`);
+      });
+    }
     return svg+"</svg>";
   }
   async function publish(config, item, attempts, profile) {
@@ -93,6 +101,7 @@
       const files = [
         { path: "README.md", content: readme },
         { path: `${prefix}/assets/progress.svg`, content: progressSvg(attempts,profile,new Date(),acceptedOnly) },
+        { path: `${prefix}/assets/progress-dark.svg`, content: progressSvg(attempts,profile,new Date(),acceptedOnly,"dark") },
         { path: `${prefix}/progress.json`, content: JSON.stringify({ version:1, publication:{includeUnsuccessfulAttempts:!acceptedOnly}, profile, attempts:attempts.map(({code,...metadata})=>metadata) },null,2)+"\n" }
       ];
       if(item) {

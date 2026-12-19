@@ -53,6 +53,7 @@ Keep the LeetCode tab open until the import finishes. Stopping or closing it pre
 README.md                         # Your content + LeetSync's managed summary
 LeetSync/
   assets/progress.svg             # Visual statistics dashboard
+  assets/progress-dark.svg        # Same dashboard for dark mode
   progress.json                   # Profile snapshot and submission metadata
   two-sum/
     README.md                     # Difficulty, topics, and attempt history
@@ -60,7 +61,7 @@ LeetSync/
     attempts/122.python3.py        # When unsuccessful-code uploads are enabled
 ```
 
-The root README includes lifetime solved totals, a practice calendar, difficulty breakdown, topic range, language mix, and links to saved code. LeetSync replaces only the section between `<!-- LEETSYNC:START -->` and `<!-- LEETSYNC:END -->`. If those markers are absent, it appends a section. Existing content outside the markers is preserved. Use a dedicated collection folder: generated files inside it are managed by the extension.
+The root README includes a progress graphic that follows light or dark mode (solved totals, practice calendar, difficulty, top topics), a table of solutions with the most recent first, and your topic and language mix. LeetSync replaces only the section between `<!-- LEETSYNC:START -->` and `<!-- LEETSYNC:END -->`. If those markers are absent, it appends a section. Existing content outside the markers is preserved. Use a dedicated collection folder: generated files inside it are managed by the extension.
 
 In Connection settings → Your collection, use **Include unsuccessful attempts on GitHub** and **Save sharing preference** to change publication at any time. Turning it off discards queued unsuccessful-code uploads and uses accepted submissions only in future generated README statistics and progress data. It does not remove previously uploaded source files, problem pages, or Git history. Repository visibility controls who can see published data.
 
@@ -79,7 +80,7 @@ python3 scripts/preview.py
 
 The preview is at `http://127.0.0.1:4174/extension/dashboard.html`. It uses clearly labelled sample records and makes no live account requests. Add `?empty` for first-use states or `?error` for a queued-upload error. Open `/mobile` for narrow-screen previews. Preview adapters are outside `extension/` and are excluded from the package.
 
-`npm run lint` uses Mozilla's `web-ext` validator through npm. Without publisher configuration, `npm run build` creates `dist/leetsync-firefox-0.2.3-development.zip` and clearly reports sign-in as unavailable. After configuration, `python3 scripts/package.py --release` creates `dist/leetsync-firefox-0.2.3.zip`. The archive contains only extension files and bundled fonts; it excludes sample records, tests, server code, secrets, and preview tooling.
+`npm run lint` uses Mozilla's `web-ext` validator through npm. Without publisher configuration, `npm run build` creates `dist/leetsync-firefox-0.2.4-development.zip` and clearly reports sign-in as unavailable. After configuration, `python3 scripts/package.py --release` creates `dist/leetsync-firefox-0.2.4.zip`. The archive contains only extension files and bundled fonts; it excludes sample records, tests, server code, secrets, and preview tooling.
 
 The automated tests cover submission validation, Unicode source, deduplication, account isolation, queue recovery, historical backfill, calendar boundaries, README preservation, and atomic GitHub publication. Authenticated end-to-end syncing still needs verification with your LeetCode account and a test repository.
 
